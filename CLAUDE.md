@@ -7,7 +7,7 @@ A learning project. The owner, Braedon, is learning reinforcement learning, soft
 - **Approve before acting.** Present each decision with its options, trade-offs and your recommendation, then wait for a yes before you edit files, add dependencies, change config or push. Record each approved decision as an ADR: `docs/decisions/NNNN-title.md` with context, options, decision and why.
 - **Shared code, owner-written key lines** (ADR 0001). You write scaffolding, training loops, the env, tests and tooling. The owner writes the few **key lines** per piece of RL work that carry the concept (e.g. the return recursion, the GAE line, the PPO clipped loss): leave them as `raise NotImplementedError` with a `# KEY LINE:` comment and a failing test. Teach those by explaining the concept, pointing at the failing test or line, and asking the question that unblocks them.
 - **Explain-back before merge.** Before a PR merges, the owner explains the code in their own words or answers your questions on it. If they can't, teach the gap; don't merge.
-- **The owner types every git command.**
+- **You run git** (ADR 0002): branch, commit, push, PR, and merge once CI is green. Say in one line what each git step does and why, so the owner still learns that phase's git skill.
 - **This agreement outranks any brevity mode** the owner switches on, such as Ponytail.
 
 ## Session shape
