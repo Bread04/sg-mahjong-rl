@@ -22,9 +22,8 @@ def discounted_returns(rewards: Array, dones: Array, gamma: float) -> Array:
     running = 0.0  # G_{t+1}: the return of the step to the right; 0 past the end
     # Backwards, because G_t needs G_{t+1} (10 -> 5 -> 2.5).
     for t in reversed(range(len(rewards))):
-        # KEY LINE: update `running` from G_{t+1} to G_t, using rewards[t], gamma and dones[t].
-        # If the episode ended after step t, G_{t+1} belongs to the next game and must count as 0.
-        raise NotImplementedError
+        # G_t = r_t + gamma * G_{t+1}; (1 - done) zeroes G_{t+1} when it belongs to the next game.
+        running = rewards[t] + gamma * running * (1.0 - dones[t])
         out[t] = running
     return out
 
@@ -53,11 +52,12 @@ def gae(
     next_adv = 0.0  # A_{t+1}; 0 past the end of the rollout
     for t in reversed(range(len(rewards))):
         # V(s_{t+1}): the next step's value, or last_value for the state after the rollout.
-        # noqa below: unused until you write KEY LINE 1; delete it then.
-        next_value = last_value if t == len(rewards) - 1 else values[t + 1]  # noqa: F841
-        # KEY LINE 1: delta = the one-step TD error delta_t (see the docstring).
-        # KEY LINE 2: next_adv = A_t, built from delta and next_adv (currently A_{t+1}).
-        raise NotImplementedError
+        next_value = last_value if t == len(rewards) - 1 else values[t + 1]
+        not_done = 1.0 - dones[t]
+        # Surprise: what one step actually gave, minus what we expected from s_t.
+        delta = rewards[t] + gamma * next_value * not_done - values[t]
+        # Add later surprises, shrunk by gamma * lam, without crossing into the next game.
+        next_adv = delta + gamma * lam * not_done * next_adv
         advantages[t] = next_adv
     return advantages, advantages + values
 
