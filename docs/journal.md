@@ -93,3 +93,42 @@ Template:
 - **Why `.detach()` the value in the advantage?** So the policy's update can't change the value net. Otherwise the policy loss would also nudge the value's guesses, toward whatever makes the advantage convenient instead of toward the true return.
 
 **Next:** Exercise 3, DQN on CartPole-v1 (mean return ≥ 475): learn "how good is each action here" instead of learning the policy directly.
+
+## 2026-12-22: Exercise 3, DQN
+**Question / hypothesis:** Can a program learn a *price* for each action (a Q-value) instead of habits, and balance CartPole (mean of last 100 games ≥ 475) on 3 seeds? Which part matters more: the replay buffer (notebook) or the target network (frozen copy)? My prediction: removing either would make learning unstable.
+**What I did:** `exercises/rl_basics/dqn.py` on branch `exercise-3-dqn` (PR #9). Tests first for the TD target (including game over), the Double DQN target, the epsilon schedule and the ring buffer. Design choices in ADR 0006; the published configuration, tried and rejected, in ADR 0007. Final settings: round 3. Modes `full`, `no-target`, `no-replay`, `double`. One change per round, seeds 0, 1 and 2:
+
+| Round | Setting | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|---|
+| 1 | LR 1e-3, 100k steps | 180 | 308 | 117 (peaked 317) |
+| 2 | LR 2.5e-4, 100k | 91 | 370 | 256 |
+| 3 | LR 2.5e-4, 300k | 413 | solved (167,544) | solved (135,629) |
+| 4 | + Double DQN | solved (183,642) | 127 (peaked 461) | 251 (peaked 469) |
+| 5 | Round 3 + 300k buffer | 328 | solved (128,922) | 337 (peaked 473) |
+| 6 | Published config (ADR 0007) | 93 (peaked 265) | 110 (peaked 378) | 93 (peaked 215) |
+
+Fair ablation on the round-3 settings (LR 2.5e-4, 300k), mean of the last 100 games and the highest mean Q:
+
+| Mode | seed 0 | seed 1 | seed 2 | highest mean Q |
+|---|---|---|---|---|
+| full (round 3) | 413 | solved | solved | 102.9 |
+| no-replay (latest 64 steps only) | solved | solved | solved | 104.6 |
+| no-target | 130 (peaked 277) | 368 (peaked 443) | 303 (peaked 343) | **151.9** |
+**Result:** Target **not met**: the best settings (round 3: LR 2.5e-4, 300k steps, 50k buffer) solved 2 of 3 seeds. The published configuration did worst (0 of 3; mean Q 109–112). Runs are in `runs/dqn_*/`; see the charts `mean_return_100` and `mean_q`.
+
+**Summary of what this exercise showed (Claude's summary for me to edit; explain-back waived for this PR):**
+- A Q-value is a price: "if I take this action here and play my best afterwards, how much do I collect?" DQN takes the action with the highest price.
+- The answer key is r + 0.99 × (best next price) × (1 − done). After a real fall there is no future, so the key is just r. A 500-step cut-off isn't a fall, so it is stored as not done.
+- Without the target network, prices reached 114–121, above the 100 any CartPole state can be worth (1 + 0.99 + 0.99² + … = 100). The answer key moved with every lesson and fed on itself.
+- Taking the max of noisy guesses is over-optimistic. Plain DQN seed 0 ended at a mean Q of 102.9. Double DQN (live net picks, target net prices) kept prices at or below about 100, but solved only 1 of 3: over-estimation wasn't the main problem.
+- The real problem was collapse: runs got close to 475 and then fell (469 → 251, 473 → 337). A bigger buffer didn't stop it, so "it forgets the falls" was not the main cause either.
+- The ablation surprised me. Removing the target network broke learning (0 of 3, prices up to 152). But removing the replay buffer *helped* on CartPole: 3 of 3, versus 2 of 3 for full. Across the rounds, fresher data did better: 300k buffer 1 of 3, 50k buffer 2 of 3, last 64 steps 3 of 3. One possible reason: old moves come from a worse, earlier player, and learning from them misleads. That's a hypothesis from 3 seeds per setting, not a proven result. My prediction was right about the target network and wrong about the replay buffer.
+- Which seeds succeed is close to a coin toss. 3 seeds can't separate 2/3 from 1/3; that needs more seeds and confidence intervals.
+- Tuning on the same seeds risks fitting them, so a fix should be confirmed on fresh seeds.
+
+*Journal questions (Claude's draft answers for me to edit)*
+- **Why does DQN need a target network when REINFORCE didn't?** REINFORCE learns from real returns, which don't depend on its own guesses. DQN's answer key contains its own guess of the next price, so without a frozen copy every update moves the target too.
+- **What is the deadly triad, and which parts does this setup have?** Bootstrapping (learning from your own guesses), off-policy learning (learning from old moves in the buffer), and function approximation (a neural net that generalises). Together they can diverge. This setup has all three; the target network and Huber loss are there to keep it stable.
+- **Why will DQN be the wrong choice for Mahjong?** There are four players who keep changing how they play, so last week's prices go stale (non-stationary). You can't see the other players' tiles, so the same visible situation can be worth very different amounts. And luck is huge, so prices learned from single noisy hands are unreliable. Policy-gradient methods like PPO cope better with all three.
+
+**Next:** Exercise 4, PPO on LunarLander-v3 (mean return ≥ 200). Before Phase 0 is declared done, decide explicitly what to do about Exercise 3's unmet 3-seed target.
