@@ -34,3 +34,62 @@ Template:
 - The advantage A_t = δ_t + γλ·A_{t+1} adds later surprises in, shrunk by λ. λ = 0 trusts the guess fully; λ = 1 is return − V and lets luck back in; λ ≈ 0.95 is the usual balance.
 - What confused me at first: I thought discounting made the *last* discards worth less. It is the other way round: the further a move is from the reward, the less credit it gets.
 **Next:** Exercise 2, REINFORCE on CartPole-v1 (mean return ≥ 475). Open question to answer first: return vs advantage, in my own words.
+
+## 2026-12-21: Exercise 2, REINFORCE with a baseline
+**Question / hypothesis:** Can a program learn to balance CartPole from nothing but "+1 per step", with no rules given? And does the value baseline actually matter? (My prediction was that the baseline runs would be the unreliable ones. Wrong.)
+**What I did:** `exercises/rl_basics/reinforce.py` on branch `exercise-2-reinforce` (78ae006, 6e10d35, 2677579). Separate policy and value nets, advantages normalised per episode (ADR 0004). Three modes, 3 seeds each (0, 1, 2), γ = 0.99, max 3000 games:
+- `baseline`: learns from (return − value), normalised.
+- `scale`: learns from return ÷ its spread. No baseline, same step size: the fair test.
+- `raw`: learns from the return as it is. Textbook REINFORCE.
+
+**Result:** (`runs/reinforce/`, chart `mean_return_100`)
+
+| mode | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| baseline | solved at game 272 | solved at 378 | solved at 426 |
+| scale | stuck at ~9 steps | ~9 | ~9 |
+| raw | ~14 (climbed to 460, then collapsed) | ~9 | ~9 |
+
+"Solved" = last 100 games average ≥ 475. A random agent averages about 22, so the stuck runs ended worse than random.
+
+**What I learned:**
+
+*The setup*
+- RL is a loop: the game shows a **state** → the agent picks an **action** → the game gives a **reward** and a new state. One full game is an **episode**.
+- CartPole: a pole on a hinge on a cart. State = 4 numbers (cart position, cart speed, pole tilt, how fast the pole is falling). Actions = push left / push right. +1 per step; the game ends when the tilt passes ~12° or after 500 steps.
+- We're not solving CartPole for its own sake. A hand-written rule ("pole leans right → push right") would do. We're testing that our *learning recipe* works where we know what success looks like, because RL bugs are silent: in Mahjong a bug just looks like slow learning.
+
+*The network*
+- A **knob** (weight) is just a number the network multiplies its inputs by. Different knob values = different behaviour from the same inputs. Our policy net has 4,610 knobs; training nudges every one a tiny bit after each game.
+- The **policy** gives *odds* (e.g. left 20%, right 80%) and then rolls the dice. Rolling, not always taking the favourite, is **exploration**: without it the agent can never find out the other move is better.
+
+*How it learns (REINFORCE)*
+- Make the actions you took more likely, in proportion to how well things went afterwards: `loss = -(log_prob × signal).mean()`.
+- **Return** = all the reward still to come after a move. In CartPole every return is positive.
+- **Value** = a second net that guesses "how long does it usually last from here?"
+- **Advantage** = return − value = "better or worse than usual?" + → do it more. − → do it less. That − is the only way the agent can hear "that move was bad". The game's reward never changes; the penalty is just making the move less likely.
+
+*Why the baseline matters (the main result)*
+- Without it, every move gets "do more". The move that happens to be picked more often gets praised more often → it gets likelier → it gets picked more... a **snowball** until the policy always pushes one way. The pole falls in ~9 steps every game, and because the dice never roll the other way again, it can never recover. More games don't help: game 3000 looks like game 500.
+- `scale` collapsed exactly like `raw`, so the step size wasn't the problem. **The baseline is what makes it work.**
+- `raw` seed 0 nearly solved (460) and then crashed: big uncontrolled steps can knock a good agent into the trap.
+- Fair-test lesson: my first no-baseline mode changed two things (baseline *and* scaling). Change one thing at a time. Also, normalising the returns subtracts their mean, which is a baseline in disguise, so the fair test divides only.
+
+*torch, the three-line learning step*
+- `zero_grad()` wipes the old pushes, `backward()` works out a push for every knob, `step()` turns the knobs.
+- Without `zero_grad()` the pushes pile up: game 5 gets pushed by games 1–5 again. Like re-adding every earlier pinch of salt each time you taste the soup. (Adding pushes up *on purpose* for a few batches is "gradient accumulation", but you still wipe after the step.)
+- `.detach()`: use the value's guess in the advantage, but don't let the policy loss change the value net. Only the value loss trains the value net.
+
+*Reading TensorBoard*
+- `episode_return`: the score of every game, very jumpy because of the dice. Use smoothing.
+- `mean_return_100`: the average of the last 100 games. The "is it improving?" chart; 475 = solved. Lines stop early when a run solves; stuck runs go on to 3000.
+- `value_loss`: how wrong the value's guesses are. It rises at first because games get longer and returns bigger, not because it's getting worse. (Now logged only in baseline mode; the older scale/raw logs still have a meaningless one.)
+
+*Why this matters for Mahjong*
+- Same recipe, different game. Mahjong reward mostly comes at the end of a hand, and luck is huge. The baseline ("a hand like this usually scores −2; we got +8") is what separates skill from a lucky deal. Without it, a bad discard in a lucky win gets praised.
+
+*Journal questions*
+- **Why doesn't subtracting a baseline bias the gradient?** The baseline depends only on the situation, not on which action was taken. It shifts every action's signal by the same amount, and over the policy's odds those shifts cancel out on average. So it doesn't change *which way* learning goes on average; it only removes noise.
+- **Why `.detach()` the value in the advantage?** So the policy's update can't change the value net. Otherwise the policy loss would also nudge the value's guesses, toward whatever makes the advantage convenient instead of toward the true return.
+
+**Next:** Exercise 3, DQN on CartPole-v1 (mean return ≥ 475): learn "how good is each action here" instead of learning the policy directly.
