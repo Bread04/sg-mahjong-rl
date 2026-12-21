@@ -24,7 +24,7 @@ Exercise 3 (`exercises/rl_basics/dqn.py`) is DQN on CartPole-v1. Five choices co
   for 500 steps.
 - **Modes:** taking one trick away at a time shows what each is for, as removing the baseline did in
   Exercise 2. `no-target` uses the live net for the targets; `no-replay` trains on only the latest 64
-  step.
+  steps.
 - **Steps:** DQN learns every step, not every game, so it's measured in steps.
 - **Vanilla:** Double DQN fixes over-estimated Q-values. We try it only if vanilla runs stall.
 

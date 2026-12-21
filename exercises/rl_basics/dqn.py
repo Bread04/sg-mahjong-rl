@@ -1,7 +1,7 @@
 """Exercise 3: DQN on CartPole-v1.
 
 Run:   uv run python -m exercises.rl_basics.dqn --seed 0 --mode full
-       (modes: full, no-target, no-replay)
+       (modes: full, no-target, no-replay, double)
 Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
@@ -45,15 +45,27 @@ LEARN_START = 1_000  # random steps to fill the notebook before the first lesson
 TARGET_SYNC = 500  # steps between copies of the live net into the frozen one
 EPS_START, EPS_END, EPS_DECAY_STEPS = 1.0, 0.05, 10_000
 
-MODES = ("full", "no-target", "no-replay")
+MODES = ("full", "no-target", "no-replay", "double")
 
 
 def td_target(
-    rewards: torch.Tensor, next_q: torch.Tensor, dones: torch.Tensor, gamma: float
+    rewards: torch.Tensor,
+    next_q: torch.Tensor,
+    dones: torch.Tensor,
+    gamma: float,
+    pick: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """The answer key: r + gamma * (best price next) * (1 - done). next_q is (batch, n_actions)."""
+    """The answer key: r + gamma * (price next) * (1 - done). next_q is (batch, n_actions).
+
+    pick=None: plain DQN, the frozen copy's own best price (max).
+    pick given: Double DQN, the frozen copy's price for the button the live brain picked.
+    """
+    if pick is None:
+        best = next_q.max(dim=1).values  # picks and prices with one brain: over-optimistic
+    else:
+        best = next_q.gather(1, pick.unsqueeze(1)).squeeze(1)
     # (1 - done) is the final whistle: after a fall there is no next situation to price.
-    return rewards + gamma * next_q.max(dim=1).values * (1.0 - dones)
+    return rewards + gamma * best * (1.0 - dones)
 
 
 def epsilon(step: int) -> float:
@@ -135,7 +147,9 @@ def train(seed: int, mode: str, total_steps: int, log_dir: str) -> float:
         if step >= LEARN_START:
             s, a, r, s2, d = buf.sample(BATCH, rng)
             with torch.no_grad():  # the answer key is a fixed number to aim at, not trained
-                y = td_target(r, target(s2), d, GAMMA)
+                # double: the live brain picks the next button; the frozen copy prices it.
+                pick = q(s2).argmax(dim=1) if mode == "double" else None
+                y = td_target(r, target(s2), d, GAMMA, pick)
             pred = q(s).gather(1, a.unsqueeze(1)).squeeze(1)  # price of the button pressed
             loss = F.smooth_l1_loss(pred, y)  # Huber: a wild miss can't yank the knobs too hard
             opt.zero_grad()

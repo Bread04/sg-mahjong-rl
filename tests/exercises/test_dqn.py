@@ -34,6 +34,19 @@ def test_td_target_is_just_the_reward_when_the_game_ended() -> None:
     assert torch.allclose(target, torch.tensor([1.0]))
 
 
+def test_double_dqn_prices_the_live_brains_pick_with_the_frozen_copy() -> None:
+    # Frozen copy thinks Left = 84, Right = 81. Plain DQN would take its own max, 84.
+    # The live brain picked Right (1), so Double DQN uses the frozen price of Right: 81.
+    target = DQN.td_target(
+        rewards=torch.tensor([1.0]),
+        next_q=torch.tensor([[84.0, 81.0]]),
+        dones=torch.tensor([0.0]),
+        gamma=0.99,
+        pick=torch.tensor([1]),
+    )
+    assert torch.allclose(target, torch.tensor([1.0 + 0.99 * 81.0]))
+
+
 def test_epsilon_decays_linearly_then_stays_at_the_floor() -> None:
     assert DQN.epsilon(0) == 1.0
     assert DQN.epsilon(DQN.EPS_DECAY_STEPS // 2) == pytest.approx(0.525)
