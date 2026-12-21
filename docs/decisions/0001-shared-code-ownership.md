@@ -1,7 +1,7 @@
 # 0001: Shared code ownership with owner-written key lines
 
 **Date:** 2026-12-21
-**Status:** accepted
+**Status:** accepted; the git part is superseded by 0002
 
 ## Context
 
