@@ -109,13 +109,14 @@ def train(seed: int, mode: str, max_episodes: int, log_dir: str) -> float:
             value_opt.zero_grad()
             value_loss.backward()
             value_opt.step()
+            # Only logged here: in scale/raw the value net never trains, so its loss means nothing.
+            writer.add_scalar("value_loss", value_loss.item(), episode)
 
         total = float(rewards.sum())
         recent.append(total)
         mean100 = float(np.mean(recent))
         writer.add_scalar("episode_return", total, episode)
         writer.add_scalar("mean_return_100", mean100, episode)
-        writer.add_scalar("value_loss", value_loss.item(), episode)
         if episode % 50 == 0:
             print(f"episode {episode:5d}  return {total:5.0f}  mean100 {mean100:6.1f}")
         if len(recent) == 100 and mean100 >= SOLVED:
