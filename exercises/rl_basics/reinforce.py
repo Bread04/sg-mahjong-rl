@@ -1,12 +1,12 @@
 """Exercise 2: REINFORCE with a learned value baseline on CartPole-v1.
 
-Run:   uv run python -m exercises.rl_basics.reinforce --seed 0
-       uv run python -m exercises.rl_basics.reinforce --seed 0 --no-baseline
+Run:   uv run python -m exercises.rl_basics.reinforce --seed 0 --mode baseline
+       (modes: baseline, scale, raw; see `advantages`)
 Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
 Design choices (ADR 0004): separate policy and value nets; advantages normalised per episode.
-Step 7: run 3 seeds with and without the baseline and compare the variance in TensorBoard.
+Step 7: run 3 seeds per mode and compare them in TensorBoard.
 
 Questions to answer in docs/journal.md:
   - Why does subtracting a baseline not bias the gradient?
@@ -55,16 +55,27 @@ def run_episode(env: gym.Env, policy: nn.Module) -> tuple[torch.Tensor, torch.Te
     return torch.stack(states), torch.stack(log_probs), np.array(rewards)
 
 
-def advantages(returns: torch.Tensor, values: torch.Tensor, baseline: bool) -> torch.Tensor:
-    """How much better than usual each step went, rescaled to the same size every episode."""
-    if not baseline:
-        return returns  # textbook REINFORCE for step 7's comparison: raw returns, no rescaling
+MODES = ("baseline", "scale", "raw")
+
+
+def advantages(returns: torch.Tensor, values: torch.Tensor, mode: str) -> torch.Tensor:
+    """The signal each step's log-prob is multiplied by.
+
+    baseline: (return - V) normalised. ADR 0004's choice.
+    scale:    return / std. Same size of step as baseline, but no baseline: the fair comparison.
+              (Not normalize(returns): subtracting the mean is a baseline in disguise.)
+    raw:      return. Textbook REINFORCE, no baseline and no rescaling.
+    """
+    if mode == "raw":
+        return returns
+    if mode == "scale":
+        return returns / (returns.std(unbiased=False) + 1e-8)
     # detach: the policy loss must not change the value net; only the value loss does.
     adv = returns - values.detach()
     return torch.as_tensor(normalize(adv.numpy()), dtype=torch.float32)
 
 
-def train(seed: int, baseline: bool, max_episodes: int, log_dir: str) -> float:
+def train(seed: int, mode: str, max_episodes: int, log_dir: str) -> float:
     """Train until solved or out of episodes. Returns the final mean return over 100 episodes."""
     torch.manual_seed(seed)
     env = gym.make("CartPole-v1")
@@ -87,14 +98,14 @@ def train(seed: int, baseline: bool, max_episodes: int, log_dir: str) -> float:
         returns = torch.as_tensor(discounted_returns(rewards, dones, GAMMA), dtype=torch.float32)
 
         values = value(states).squeeze(-1)  # predicted return for every state, shape (T,)
-        policy_loss = -(log_probs * advantages(returns, values, baseline)).mean()
+        policy_loss = -(log_probs * advantages(returns, values, mode)).mean()
         value_loss = ((values - returns) ** 2).mean()
 
         # The learning step, once per net: clear old pushes, work out new ones, turn the knobs.
         policy_opt.zero_grad()
         policy_loss.backward()
         policy_opt.step()
-        if baseline:
+        if mode == "baseline":
             value_opt.zero_grad()
             value_loss.backward()
             value_opt.step()
@@ -119,11 +130,10 @@ def train(seed: int, baseline: bool, max_episodes: int, log_dir: str) -> float:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--no-baseline", action="store_true")
+    p.add_argument("--mode", choices=MODES, default="baseline")
     p.add_argument("--episodes", type=int, default=3000)
     args = p.parse_args()
-    tag = "nobaseline" if args.no_baseline else "baseline"
-    train(args.seed, not args.no_baseline, args.episodes, f"runs/reinforce/{tag}_seed{args.seed}")
+    train(args.seed, args.mode, args.episodes, f"runs/reinforce/{args.mode}_seed{args.seed}")
 
 
 if __name__ == "__main__":
