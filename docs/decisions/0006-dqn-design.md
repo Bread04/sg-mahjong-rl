@@ -23,7 +23,14 @@ Exercise 3 (`exercises/rl_basics/dqn.py`) is DQN on CartPole-v1. Five choices co
 - **Hard copy:** what the exercise describes, and the easiest to picture: the answer key stands still
   for 500 steps.
 - **Modes:** taking one trick away at a time shows what each is for, as removing the baseline did in
-  Exercise 2. `no-target` uses the live net for the targets; `no-replay` trains on only the latest
+  Exercise 2. `no-target` uses the live net for the targets; `no-replay` trains on only the latest 64
   step.
 - **Steps:** DQN learns every step, not every game, so it's measured in steps.
 - **Vanilla:** Double DQN fixes over-estimated Q-values. We try it only if vanilla runs stall.
+
+## Update 2026-12-22: learning rate and budget
+
+With LR 1e-3 and 100k steps, no run solved (full: 180, 308, 117) and seed 2 forgot what it had
+learned (317 → 117). LR 2.5e-4 alone was within noise (91, 370, 256). LR 2.5e-4 with **300k
+steps** solved seeds 1 and 2 (at steps 167,544 and 135,629); seed 0 reached 453 and ended at 413.
+Both are now the defaults.

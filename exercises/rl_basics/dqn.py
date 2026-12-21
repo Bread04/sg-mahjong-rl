@@ -6,7 +6,7 @@ Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
 Design choices (ADR 0006): Huber loss, target net hard-synced every 500 steps, vanilla DQN,
-100k env steps per run, 3 seeds per mode.
+300k env steps per run, 3 seeds per mode.
 
 Steps:
   1. Q-network: obs -> Q-value per action.
@@ -38,7 +38,7 @@ from exercises.rl_basics.reinforce import mlp
 
 GAMMA = 0.99
 SOLVED = 475.0  # mean return over the last 100 episodes
-LR = 1e-3
+LR = 2.5e-4  # 1e-3 forgot what it learned (seed 2 fell from 317 to 117)
 BUFFER_SIZE = 50_000
 BATCH = 64
 LEARN_START = 1_000  # random steps to fill the notebook before the first lesson
@@ -157,7 +157,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--mode", choices=MODES, default="full")
-    p.add_argument("--steps", type=int, default=100_000)
+    p.add_argument("--steps", type=int, default=300_000)
     args = p.parse_args()
     train(args.seed, args.mode, args.steps, f"runs/dqn/{args.mode}_seed{args.seed}")
 
