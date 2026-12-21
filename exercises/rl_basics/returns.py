@@ -18,7 +18,14 @@ def discounted_returns(rewards: Array, dones: Array, gamma: float) -> Array:
     rewards, dones: shape (T,). dones[t] == 1 means the episode ended AFTER step t.
     Returns shape (T,). The final step bootstraps from 0 (assume the rollout ends at a boundary).
     """
-    raise NotImplementedError
+    out = np.zeros_like(rewards)
+    running = 0.0  # G_{t+1}: the return of the step to the right; 0 past the end
+    # Backwards, because G_t needs G_{t+1} (10 -> 5 -> 2.5).
+    for t in reversed(range(len(rewards))):
+        # G_t = r_t + gamma * G_{t+1}; (1 - done) zeroes G_{t+1} when it belongs to the next game.
+        running = rewards[t] + gamma * running * (1.0 - dones[t])
+        out[t] = running
+    return out
 
 
 def gae(
@@ -41,9 +48,20 @@ def gae(
       lam = 1 -> advantages equal discounted_returns(...) - values (when last_value = 0)
       lam = 0 -> advantages equal the one-step TD error delta_t
     """
-    raise NotImplementedError
+    advantages = np.zeros_like(rewards)
+    next_adv = 0.0  # A_{t+1}; 0 past the end of the rollout
+    for t in reversed(range(len(rewards))):
+        # V(s_{t+1}): the next step's value, or last_value for the state after the rollout.
+        next_value = last_value if t == len(rewards) - 1 else values[t + 1]
+        not_done = 1.0 - dones[t]
+        # Surprise: what one step actually gave, minus what we expected from s_t.
+        delta = rewards[t] + gamma * next_value * not_done - values[t]
+        # Add later surprises, shrunk by gamma * lam, without crossing into the next game.
+        next_adv = delta + gamma * lam * not_done * next_adv
+        advantages[t] = next_adv
+    return advantages, advantages + values
 
 
 def normalize(x: Array, eps: float = 1e-8) -> Array:
     """Zero mean, unit std. Used on advantages per minibatch in PPO."""
-    raise NotImplementedError
+    return (x - x.mean()) / (x.std() + eps)  # eps avoids dividing by 0 when all x are equal
