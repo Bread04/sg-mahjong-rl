@@ -1,4 +1,4 @@
-# Phase 0: RL fundamentals (you write the key lines)
+# Phase 0: RL fundamentals (you explain every line back)
 
 Mahjong is a bad first RL problem because bugs are silent: the agent just learns slowly.
 Do these first, on environments where you know what "working" looks like.
@@ -12,8 +12,8 @@ Do these first, on environments where you know what "working" looks like.
 | 5 | (your choice) | PPO with **action masking** on a PettingZoo game | beats a random opponent > 90% |
 
 Rules:
-- AI writes the scaffolding and training loops; you write the lines marked `# KEY LINE:`
-  (the ones that are the concept) and explain the rest back before the PR merges. See ADR 0001.
+- AI writes and explains the code; you explain it back in your own words before the PR
+  merges. See ADR 0003.
 - Don't copy from CleanRL. Get it working, and only **then** diff ours against
   CleanRL's single-file version and note every difference in `docs/journal.md`.
 - Log every run to TensorBoard (`runs/`). Plot return vs. steps for 3 seeds, not 1.

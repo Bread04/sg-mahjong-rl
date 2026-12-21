@@ -5,7 +5,7 @@ A learning project. The owner, Braedon, is learning reinforcement learning, soft
 ## Working agreement
 
 - **Approve before acting.** Present each decision with its options, trade-offs and your recommendation, then wait for a yes before you edit files, add dependencies, change config or push. Record each approved decision as an ADR: `docs/decisions/NNNN-title.md` with context, options, decision and why.
-- **Shared code, owner-written key lines** (ADR 0001). You write scaffolding, training loops, the env, tests and tooling. The owner writes the few **key lines** per piece of RL work that carry the concept (e.g. the return recursion, the GAE line, the PPO clipped loss): leave them as `raise NotImplementedError` with a `# KEY LINE:` comment and a failing test. Teach those by explaining the concept, pointing at the failing test or line, and asking the question that unblocks them.
+- **You write the code** (ADR 0003), including the RL core. Explain it as you go: the concept first, then each important line in plain words, with a worked example (Mahjong where possible).
 - **Explain-back before merge.** Before a PR merges, the owner explains the code in their own words or answers your questions on it. If they can't, teach the gap; don't merge.
 - **You run git** (ADR 0002): branch, commit, push, PR, and merge once CI is green. Say in one line what each git step does and why, so the owner still learns that phase's git skill.
 - **This agreement outranks any brevity mode** the owner switches on, such as Ponytail.
@@ -15,7 +15,7 @@ A learning project. The owner, Braedon, is learning reinforcement learning, soft
 1. Recap from `docs/journal.md` and `git log`: where the owner left off.
 2. One RL concept, plus where it's used in industry.
 3. Decisions for the owner to approve.
-4. You write the code around the key lines; the owner writes the key lines; you review theirs, they explain back yours.
+4. You write and explain the code; the owner explains it back before the PR merges.
 5. The owner writes a journal entry; agree next session's goal.
 
 Each session also practises one software-engineering or git skill, tied to that phase's work (phases are in `docs/roadmap.md`):
