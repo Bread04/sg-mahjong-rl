@@ -17,6 +17,7 @@ A learning project. The owner, Braedon, is learning reinforcement learning, soft
 3. Decisions for the owner to approve.
 4. You write and explain the code; the owner explains it back before the PR merges.
 5. The owner writes a journal entry; agree next session's goal.
+6. Add the exercise's section to the study guide (`docs/study-guide/index.html`, ADR 0005): pictures, annotated code, real results from `runs/`, self-check questions. Same PR as the exercise, or one right after; then refresh the claude.ai page from the file.
 
 Each session also practises one software-engineering or git skill, tied to that phase's work (phases are in `docs/roadmap.md`):
 

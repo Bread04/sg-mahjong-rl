@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exercises 1 and 2 study guide</title>
+<meta name="claude:search" content="A visual study guide for two reinforcement learning exercises: discounted returns, the done flag, GAE and normalisation, then REINFORCE with a value baseline on CartPole. Interactive sliders, annotated code, real training curves from nine runs, TensorBoard-style charts, the git and decision workflow, and a self-check quiz, on a mahjong-table green page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1512);--ink:light-dark(#14201b,#e8efe9);--soft:light-dark(#53625b,#a9b8b0);--felt:#0f5a43;--felt2:#0a3f2f;--tile:#f6f2e6;--red:#d7262e;--blue:#7fb0ff;--line:light-dark(#d9e2dd,#24332d);--card:light-dark(#f3f7f5,#13201b);--code:light-dark(#f3f5f2,#101a16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(22px,3vw,30px)}h3{font-size:18px;margin-top:1em}
+p,li{max-width:68ch}p{margin:.4em 0 .8em}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:linear-gradient(160deg,var(--felt),var(--felt2));color:#f3f7f4}
+header p{color:#cfe3d9}
+.part{background:var(--felt);color:#f3f7f4}
+.part h2{font-size:clamp(28px,4vw,40px);margin:0}
+.part p{color:#cfe3d9;margin:.3em 0 0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--bg);text-decoration:none;border:1px solid var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:linear-gradient(160deg,var(--felt),var(--felt2));border-radius:14px;padding:16px;color:#eef5f1}
+.stage .note{color:#b6cfc3}
+svg{display:block;width:100%;height:auto}
+section.band+section.band{border-top:1px solid var(--line)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #cfe3d9;background:transparent;color:inherit;cursor:pointer;margin:0 6px 8px 0}
+button[aria-pressed=true]{background:var(--tile);color:#14201b;border-color:var(--tile)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:block;font-weight:600;margin-top:6px}
+input[type=range]{width:100%;height:44px;accent-color:var(--tile)}
+.tile{display:inline-grid;place-items:center;min-width:48px;height:56px;padding:0 6px;background:var(--tile);color:#14201b;border-radius:6px;font-weight:700;box-shadow:0 3px 0 #b9b19a;margin:3px;font-variant-numeric:tabular-nums}
+.tile small{font-size:13px;font-weight:600;color:#53625b;line-height:1}
+.tile.b{background:var(--blue)}.tile.r{background:#f3a3a6}
+.lbl{font-size:14px;color:#cfe3d9;margin:10px 0 2px}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.track{height:22px;background:rgba(255,255,255,.1);border-radius:4px;position:relative;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;left:0;border-radius:4px;transition:width .3s}
+.axis{position:relative;height:24px;background:rgba(255,255,255,.1);border-radius:4px}
+.axis::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#cfe3d9}
+.axis i{position:absolute;top:3px;bottom:3px;border-radius:3px;transition:all .3s}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.read{font-size:15px;color:#cfe3d9;min-height:2.6em;margin:8px 0 0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;margin:.6em 0}
+pre .c{color:light-dark(#3d7a5e,#8fd3b0)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+.key{color:var(--red);font-weight:600}
+.box{background:var(--card);border-radius:12px;padding:14px 16px;margin:12px 0}
+.box p:last-child{margin-bottom:0}
+.chart{position:relative}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:6px 0}
+.legend span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.steps span{background:var(--tile);color:#14201b;border-radius:8px;padding:8px 12px;font-weight:600}
+.steps em{font-style:normal;color:var(--soft)}
+details{background:var(--card);border-radius:10px;padding:4px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap grid" style="align-items:center">
+<div>
+<h1>Exercises 1 and 2, study guide</h1>
+<p>Everything we built and discussed: how an agent turns a score into credit for each move, and how it uses that to learn. Each idea gets a picture you can play with, the real code with notes, and the real results from your runs.</p>
+<p>Read top to bottom: each section builds on the one before.</p>
+</div>
+<div class="stage" style="background:rgba(0,0,0,.18)">
+<p class="lbl" style="margin-top:0">The one-sentence version</p>
+<p style="font-size:19px;color:#fff;margin:0"><b>Exercise 1:</b> work out how much credit each move deserves.<br><b>Exercise 2:</b> use that credit to make good moves likelier, and see why "better than usual" is what makes it work.</p>
+</div>
+</div></header>
+<nav class="scroll" aria-label="Sections">
+<a href="#return">Return</a><a href="#done">Done flag</a><a href="#gae">Value and GAE</a><a href="#norm">Normalise</a><a href="#cartpole">CartPole</a><a href="#policy">Policy and knobs</a><a href="#advantage">Advantage</a><a href="#code">The code</a><a href="#results">Results</a><a href="#tensorboard">TensorBoard</a><a href="#torch">zero_grad and detach</a><a href="#mahjong">Mahjong</a><a href="#process">How we worked</a><a href="#quiz">Self-check</a>
+</nav>
+<main>
+
+<div class="band part"><div class="wrap"><h2>Exercise 1: credit for each move</h2><p>File: <code>exercises/rl_basics/returns.py</code>. Pure maths, no learning yet. Merged in PR #4.</p></div></div>
+
+<section class="band" id="return"><div class="wrap grid">
+<div class="stage">
+<p class="lbl" style="margin-top:0">Rewards in a 3-move game: only the win pays</p>
+<div id="rwTiles"></div>
+<label for="gam">γ (gamma) = <span id="gamV">0.50</span></label>
+<input id="gam" type="range" min="0" max="1" step="0.01" value="0.5">
+<p class="lbl">Return of each move, worked out backwards</p>
+<div id="rtTiles"></div>
+<p class="read" id="rtRead"></p>
+</div>
+<div>
+<h2>1. The return: credit for what came after</h2>
+<p>A move's <b>return</b> G is its own reward plus everything that came after it, with later rewards shrunk by γ each step:</p>
+<p style="font-size:18px"><b>G<sub>t</sub> = r<sub>t</sub> + γ · G<sub>t+1</sub></b></p>
+<p>It's worked out <b>backwards</b>, because each move needs the next move's return. The last move is just its own reward.</p>
+<p><b>γ decides how far ahead the agent cares.</b> At γ = 0.5 the first move gets almost nothing from a win two moves later. Mahjong hands last 20+ turns, so we use γ ≈ 0.99. Drag the slider to 0.99 and the early moves get almost full credit.</p>
+<p class="key">What confused you at first: discounting doesn't make the last moves worth less. The further a move is from the reward, the less credit it gets.</p>
+</div>
+</div>
+<div class="wrap">
+<h3>The code</h3>
+<pre><span class="c"># returns.py</span>
+out = np.zeros_like(rewards)
+running = 0.0                          <span class="c"># G of the step to the right; 0 past the end</span>
+for t in reversed(range(len(rewards))):  <span class="c"># backwards: G_t needs G_{t+1}</span>
+    running = rewards[t] + gamma * running * (1.0 - dones[t])
+    out[t] = running
+return out</pre>
+<p><code>reversed(range(...))</code> walks from the last step to the first. <code>running</code> carries the return leftwards. The <code>(1.0 - dones[t])</code> part is the next section.</p>
+</div></section>
+
+<section class="band" id="done"><div class="wrap grid">
+<div class="stage">
+<div><button id="dOn" aria-pressed="true">With (1 − done)</button><button id="dOff" aria-pressed="false">Without it (bug)</button></div>
+<p class="lbl">Two hands back to back, γ = 1. Hand 1 ends in a deal-in (−8); hand 2 is a win (+8)</p>
+<div id="dTiles"></div>
+<p class="read" id="dRead"></p>
+</div>
+<div>
+<h2>2. The done flag: the final whistle</h2>
+<p>A rollout can hold several games back to back. <code>done = 1</code> marks the last step of a game.</p>
+<p>Multiplying by <b>(1 − done)</b> zeroes the next game's return, so a new hand's result can't leak back into the old one.</p>
+<p>Switch to <b>Without it</b>: the deal-in's −8 gets cancelled by the next hand's +8. The agent learns "dealing in costs nothing". <span class="key">Nothing crashes. It's a silent bug</span>, the kind that makes RL hard to debug.</p>
+</div>
+</div></section>
+
+<section class="band" id="gae"><div class="wrap grid">
+<div class="stage">
+<p class="lbl" style="margin-top:0">A 4-move hand. The win pays 10 at the end (γ = 0.9)</p>
+<div id="gRows"></div>
+<label for="lam">λ (lambda) = <span id="lamV">0.95</span></label>
+<input id="lam" type="range" min="0" max="1" step="0.05" value="0.95">
+<p class="lbl">Advantage of each move</p>
+<div id="gAdv"></div>
+<p class="read" id="gRead"></p>
+</div>
+<div>
+<h2>3. Value, surprise and GAE</h2>
+<p>The return praises every move in a winning hand, even a bad discard. That's the <b>credit assignment</b> problem. The fix is a guess.</p>
+<p><b>Value V(s)</b>: a guess of how the hand will end from here, like a friend watching over your shoulder.</p>
+<p><b>Surprise δ</b> from one move: what it actually gave, minus what was expected.</p>
+<p style="font-size:17px"><b>δ<sub>t</sub> = r<sub>t</sub> + γ·V(next) − V(now)</b></p>
+<p>If the friend expected 6 and the win paid 8, only 2 was a surprise.</p>
+<p><b>Advantage (GAE)</b> adds later surprises in, shrunk by γλ:</p>
+<p style="font-size:17px"><b>A<sub>t</sub> = δ<sub>t</sub> + γλ · A<sub>t+1</sub></b></p>
+<p><b>λ = 0</b>: trust the guess fully, so only this move's own surprise counts. <b>λ = 1</b>: return − V, which lets luck back in. <b>λ ≈ 0.95</b> is the usual balance. Drag it.</p>
+</div>
+</div>
+<div class="wrap">
+<h3>The code</h3>
+<pre>for t in reversed(range(len(rewards))):
+    next_value = last_value if t == len(rewards) - 1 else values[t + 1]
+    not_done = 1.0 - dones[t]
+    <span class="c"># Surprise: what one step actually gave, minus what we expected from s_t.</span>
+    delta = rewards[t] + gamma * next_value * not_done - values[t]
+    <span class="c"># Add later surprises, shrunk by gamma * lam, without crossing into the next game.</span>
+    next_adv = delta + gamma * lam * not_done * next_adv
+    advantages[t] = next_adv
+return advantages, advantages + values   <span class="c"># returns = what the value net is trained towards</span></pre>
+<p>It's the same backwards walk as the return, with the same <code>not_done</code> guard. <code>last_value</code> is the guess for the state after the rollout ends. GAE isn't used in Exercise 2; it comes back in PPO (Exercise 4).</p>
+</div></section>
+
+<section class="band" id="norm"><div class="wrap grid">
+<div class="stage">
+<div><button id="nRaw" aria-pressed="true">Raw</button><button id="nNorm" aria-pressed="false">Normalised</button></div>
+<div id="nRows"></div>
+<p class="read" id="nRead"></p>
+</div>
+<div>
+<h2>4. Normalise: same volume every time</h2>
+<p>Subtract the mean, divide by the spread (standard deviation). The <b>order</b> stays the same (the best move is still the best); only the <b>size</b> changes. So every update is about the same size, whether the episode's numbers were ±60 or ±3.</p>
+<pre>return (x - x.mean()) / (x.std() + eps)  <span class="c"># eps avoids 0/0 when all x are equal</span></pre>
+<p>If every value is equal, they all become 0, so there's nothing to learn. <code>eps</code> stops that from being 0 ÷ 0.</p>
+<p class="key">Watch out: subtracting the mean is itself a baseline ("better than this episode's average?"). That matters in Exercise 2's fair test.</p>
+</div>
+</div></section>
+
+<div class="band part"><div class="wrap"><h2>Exercise 2: learning from the credit</h2><p>File: <code>exercises/rl_basics/reinforce.py</code>. REINFORCE with a value baseline on CartPole-v1. Merged in PR #7.</p></div></div>
+
+<section class="band" id="cartpole"><div class="wrap grid">
+<div class="stage">
+<svg id="cp" viewBox="0 0 520 260" role="img" aria-label="A cart on a track with a pole hinged on top, tilted by the slider angle"></svg>
+<label for="tilt">Pole tilt = <span id="tiltV">5</span>°</label>
+<input id="tilt" type="range" min="-14" max="14" step="1" value="5">
+<p class="read" id="tiltRead"></p>
+</div>
+<div>
+<h2>5. CartPole: the test puzzle</h2>
+<p>A pole sits on a hinge on top of a cart. The agent can only <b>push the cart left or right</b>, like balancing a broom on your palm.</p>
+<p><b>State</b>: 4 numbers (cart position, cart speed, pole tilt, how fast the pole is falling). <b>Action</b>: left or right. <b>Reward</b>: +1 for every step the pole stays up. The game ends past about 12° of tilt, or after 500 steps.</p>
+<p><b>Solved</b> = the last 100 games average 475 or more.</p>
+<p><b>Why CartPole?</b> Not for its own sake: a hand-written rule ("leans right → push right") already works. We use it because we know what success looks like, so we can test our <b>learning recipe</b> before trusting it with Mahjong, where bugs hide.</p>
+<p>The loop: game shows <b>state</b> → agent picks <b>action</b> → game gives <b>reward</b> and a new state → repeat. One game is an <b>episode</b>.</p>
+</div>
+</div></section>
+
+<section class="band" id="policy"><div class="wrap grid">
+<div class="stage">
+<p class="lbl" style="margin-top:0">Pole tilted right (+0.1), falling right (+0.5)</p>
+<label for="k1">knob₁ (× tilt) = <span id="k1V">−3</span></label>
+<input id="k1" type="range" min="-5" max="5" step="0.5" value="-3">
+<label for="k2">knob₂ (× falling speed) = <span id="k2V">−2</span></label>
+<input id="k2" type="range" min="-5" max="5" step="0.5" value="-2">
+<p class="lbl">score = knob₁ × 0.1 + knob₂ × 0.5 → odds → dice</p>
+<div id="kOdds"></div>
+<p class="read" id="kRead"></p>
+</div>
+<div>
+<h2>6. Policy, knobs and dice</h2>
+<p>A <b>knob</b> (weight) is just a number the network multiplies its inputs by. This toy has two. Drag them from negative to positive: the same inputs give the opposite push. <b>The knob values are the skill.</b></p>
+<p>The <b>policy</b> turns scores into <b>odds</b>, then <b>rolls the dice</b> (<code>dist.sample()</code>). Rolling, not always taking the favourite, is <b>exploration</b>: it's the only way to find out the other move is sometimes better.</p>
+<p><b>Learning</b> = nudging every knob a tiny bit after each game, like −3 → −2.97, so good moves get likelier. Our real policy network has <b>4,610 knobs</b>: 4 inputs → 64 → 64 → 2 scores.</p>
+</div>
+</div></section>
+
+<section class="band" id="advantage"><div class="wrap grid">
+<div class="stage">
+<p class="lbl" style="margin-top:0">The value net says: "from here it usually lasts 50 more steps"</p>
+<div id="aRows"></div>
+<p class="read">The game gave every step +1 in both games. Only the comparison with "usual" turns one into "do less".</p>
+</div>
+<div>
+<h2>7. Better or worse than usual?</h2>
+<p>In CartPole every reward is +1, so every <b>return</b> is positive: "do more" for every move, including the push that made the pole fall.</p>
+<p>The <b>value</b> net (the baseline) learns to guess the usual return from a state. Then:</p>
+<p style="font-size:18px"><b>advantage = return − value</b></p>
+<p><b>+</b> means better than usual, so do it more. <b>−</b> means worse than usual, so do it less. <span class="key">That − is the only way the agent can hear "that move was bad".</span> The penalty is the move becoming less likely; the game's reward is never changed.</p>
+</div>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>8. The code, piece by piece</h2>
+<div class="two">
+<div>
+<h3>Play one game</h3>
+<pre>obs, _ = env.reset()                    <span class="c"># gymnasium: start a game</span>
+while not done:
+    state = torch.as_tensor(obs, dtype=torch.float32)
+    dist = Categorical(logits=policy(state))  <span class="c"># scores → odds</span>
+    action = dist.sample()              <span class="c"># roll the dice</span>
+    obs, reward, terminated, truncated, _ = env.step(action.item())
+    log_probs.append(dist.log_prob(action))   <span class="c"># how likely was what we did</span>
+    rewards.append(float(reward))
+    done = terminated or truncated      <span class="c"># fell over / hit 500</span></pre>
+<p><b>gymnasium</b> has just two calls: <code>reset()</code> starts a game and <code>step()</code> plays a move. A Mahjong env will use the same two.</p>
+</div>
+<div>
+<h3>Turn rewards into a signal</h3>
+<pre>returns = discounted_returns(rewards, dones, GAMMA)  <span class="c"># Exercise 1!</span>
+values = value(states).squeeze(-1)    <span class="c"># the usual guess per state</span>
+
+def advantages(returns, values, mode):
+    if mode == "raw":   return returns
+    if mode == "scale": return returns / returns.std()
+    adv = returns - values.detach()   <span class="c"># better than usual?</span>
+    return normalize(adv)             <span class="c"># Exercise 1 again</span></pre>
+<p>Both of your Exercise 1 functions get used. <code>scale</code> divides only: subtracting the mean would sneak a baseline back in.</p>
+</div>
+<div>
+<h3>The two losses</h3>
+<pre>policy_loss = -(log_probs * advantages(...)).mean()
+value_loss  = ((values - returns) ** 2).mean()</pre>
+<p><b>Policy loss</b>: making it smaller raises the odds of moves with + advantage and lowers those with −. <b>Value loss</b>: how wrong the guesses were, squared. Making it smaller improves the guesses.</p>
+</div>
+<div>
+<h3>The learning step (torch)</h3>
+<pre>policy_opt.zero_grad()   <span class="c"># wipe the old pushes</span>
+policy_loss.backward()   <span class="c"># autograd: a push for every knob</span>
+policy_opt.step()        <span class="c"># Adam turns the knobs a little</span></pre>
+<p>This runs once for each network, separately, because they're two separate networks (ADR 0004). <code>lr</code> sets how big "a little" is: 3e-3 for the policy, 1e-2 for the value.</p>
+</div>
+</div>
+<h3>Logging (tensorboard)</h3>
+<pre>writer = SummaryWriter(f"runs/reinforce/{mode}_seed{seed}")
+writer.add_scalar("mean_return_100", mean100, episode)   <span class="c"># name, y, x</span></pre>
+</div></section>
+
+<section class="band" id="results"><div class="wrap grid">
+<div class="stage">
+<div id="mBtns"><button data-m="all" aria-pressed="true">All 9 runs</button><button data-m="baseline" aria-pressed="false">baseline</button><button data-m="scale" aria-pressed="false">scale</button><button data-m="raw" aria-pressed="false">raw</button></div>
+<div class="chart"><svg id="cMean" role="img" aria-label="Average of the last 100 games against game number for the nine runs: the baseline runs rise to 475; scale and raw stay near the bottom, except raw seed 0, which rises to 460 and collapses"></svg></div>
+<div class="legend" id="cLeg"></div>
+<p class="note">Real data from your runs on 21 Dec: average of the last 100 games against game number. Scale and raw plotted every 10th game.</p>
+</div>
+<div>
+<h2>9. Results: only the baseline works</h2>
+<p>We trained three ways, three seeds each. A <b>seed</b> sets the random starting knobs and dice: same method, different luck.</p>
+<table class="stack"><thead><tr><th>mode</th><th>learns from</th><th>result</th></tr></thead><tbody>
+<tr><td><b>baseline</b></td><td>better than usual, normalised</td><td>solved at 272, 378, 426</td></tr>
+<tr><td><b>scale</b></td><td>return ÷ spread (fair test)</td><td>stuck at ~9 steps</td></tr>
+<tr><td><b>raw</b></td><td>return as it is</td><td>~9 to 14; seed 0 hit 460, then collapsed</td></tr></tbody></table>
+<h3>The snowball</h3>
+<p>Without a baseline every move hears "do more". The move picked more often gets praised more often, so it gets likelier, and so on, until the policy <b>always pushes one way</b>. The pole falls in about 9 steps (a random agent manages about 22), and since the dice never roll the other way again, it <b>can't recover</b>. That's why those lines run the full 3000 games: they never solve.</p>
+<p><b>scale collapsed like raw</b>, so it wasn't the step size. <span class="key">The baseline is what makes it work.</span></p>
+<p>Your prediction was the reverse. Predicting first is what made this stick.</p>
+</div>
+</div></section>
+
+<section class="band" id="tensorboard"><div class="wrap">
+<h2>10. Reading the TensorBoard charts</h2>
+<p>Run <code>uv run tensorboard --logdir runs</code> in <code>C:\Users\Admin\dev\sg-mahjong-rl</code>, then open http://localhost:6006. These are the same charts, redrawn from the baseline seed 0 logs.</p>
+<div class="two">
+<div class="stage">
+<h3 style="margin-top:0">episode_return: every single game</h3>
+<svg id="cEp" role="img" aria-label="Score of every game for baseline seed 0: very jumpy early, reaching 500 often after about game 150"></svg>
+<p class="note">Faint: each game. Bold: smoothed. It's jumpy because the agent rolls dice, so use TensorBoard's smoothing slider.</p>
+</div>
+<div class="stage">
+<h3 style="margin-top:0">value_loss: how wrong the guesses are</h3>
+<svg id="cVl" role="img" aria-label="Value loss for baseline seed 0: rises as games get longer, then settles"></svg>
+<p class="note">It rises at first because games get longer and the returns to guess get bigger, not because the guesses get worse. Now logged only in baseline mode.</p>
+</div>
+</div>
+<p><b>mean_return_100</b> (section 9) is the one to watch: the average of the last 100 games, with 475 = solved. Lines stop early when a run solves.</p>
+</div></section>
+
+<section class="band" id="torch"><div class="wrap grid">
+<div class="stage">
+<div><button id="zOn" aria-pressed="true">With zero_grad()</button><button id="zOff" aria-pressed="false">Without it</button></div>
+<p class="lbl">How far the knobs turn after each game</p>
+<div id="zRows"></div>
+<p class="read" id="zRead"></p>
+</div>
+<div>
+<h2>11. zero_grad and detach</h2>
+<p><b>zero_grad()</b>: torch <b>adds</b> new pushes onto old ones. Each push was worked out for the agent <i>as it was</i>, and once applied it's used up. Without the wipe, every old push gets applied again: the soup where you re-add every earlier pinch of salt each time you taste.</p>
+<p>Adding pushes up <b>on purpose</b> for a few batches is <b>gradient accumulation</b>, used to train big models, but you still wipe after the step.</p>
+<p><b>.detach()</b>: use the value's guess in the advantage, but don't let the policy loss change the value net. Only the value loss trains the value net; otherwise the policy could bend the guesses to make its own advantage look convenient.</p>
+<p><b>Why the baseline doesn't bias learning</b>: it depends only on the situation, not on which move was taken, so it shifts every move's signal by the same amount. Over the policy's odds those shifts cancel on average. It removes noise without changing the direction learning goes.</p>
+</div>
+</div></section>
+
+<section class="band" id="mahjong"><div class="wrap">
+<h2>12. How this carries over to Mahjong</h2>
+<table class="stack"><thead><tr><th>idea</th><th>CartPole</th><th>Mahjong</th></tr></thead><tbody>
+<tr><td>state</td><td>4 numbers about the pole</td><td>your tiles, all discards, melds, winds</td></tr>
+<tr><td>action</td><td>left / right</td><td>which tile to discard; chow, pong, kong, win</td></tr>
+<tr><td>reward</td><td>+1 every step</td><td>mostly 0 until the hand ends, then + win / − deal-in</td></tr>
+<tr><td>exploration</td><td>sometimes push the other way</td><td>sometimes try the less obvious discard</td></tr>
+<tr><td>return</td><td>steps still to come</td><td>carries the end-of-hand score back to each discard</td></tr>
+<tr><td>done flag</td><td>pole fell</td><td>hand over: stops the next hand leaking back</td></tr>
+<tr><td>baseline</td><td>"usually lasts 50 from here"</td><td>"hands like this usually score −2": separates skill from a lucky deal</td></tr>
+<tr><td>knobs</td><td>about 9,000 in two small nets</td><td>hundreds of thousands to millions</td></tr></tbody></table>
+<p>Mahjong adds what CartPole doesn't have: four players (self-play), hidden tiles, illegal moves (action masking, Exercise 5) and a lot of luck. That's why the path goes on through DQN and PPO before Mahjong itself.</p>
+</div></section>
+
+<section class="band" id="process"><div class="wrap">
+<h2>13. How we worked</h2>
+<h3>Every change goes through the same path</h3>
+<div class="steps"><span>branch</span><em>→</em><span>commit</span><em>→</em><span>push</span><em>→</em><span>pull request</span><em>→</em><span>CI green</span><em>→</em><span>explain-back</span><em>→</em><span>merge</span></div>
+<p><b>Branch</b>: a separate copy of the work. <b>Commit</b>: a saved snapshot. <b>Push</b>: upload to GitHub. <b>PR</b>: a page showing exactly what changed. <b>CI</b>: GitHub reruns lint, types and tests on a clean machine. <b>Merge</b>: it joins <code>main</code>.</p>
+<h3>Decisions, recorded as ADRs</h3>
+<table class="stack"><thead><tr><th>ADR</th><th>decision</th><th>why</th></tr></thead><tbody>
+<tr><td>0001</td><td>Shared code; you write the key lines</td><td>Writing the lines that are the idea teaches most of it</td></tr>
+<tr><td>0002</td><td>Claude runs git, explaining each step</td><td>Session time goes to RL; git stays visible</td></tr>
+<tr><td>0003</td><td>Claude writes all the code; you explain it back before merge</td><td>The goal is understanding, not typing</td></tr>
+<tr><td>0004</td><td>Separate policy and value nets; normalised advantages</td><td>Easier to read, steadier; shared trunk comes in PPO</td></tr></tbody></table>
+<h3>Pull requests merged</h3>
+<p>#2–#3, #5: working agreement (ADRs 0001–0003) · #4: Exercise 1 code · #6: Exercise 1 journal · #7: Exercise 2 code, ADR 0004 and journal</p>
+<h3>Lessons beyond RL</h3>
+<ul>
+<li><b>Predict before you run.</b> A wrong prediction teaches more than no prediction.</li>
+<li><b>A fair test changes one thing.</b> The first no-baseline run changed two things, so we added <code>scale</code>.</li>
+<li><b>Work in the right folder.</b> <code>C:\Users\Admin\dev\sg-mahjong-rl</code>, not the old OneDrive copy. One command ran the empty stub there.</li>
+<li><b><code>!</code> commands run in bash</b>: use forward slashes, and <code>&amp;&amp;</code> so a failed <code>cd</code> stops everything.</li>
+</ul>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>14. Self-check</h2>
+<p>Answer out loud first, then open the answer.</p>
+<div id="qList"></div>
+</div></section>
+</main>
+
+<script type="application/json" id="runs">{"baseline_seed0":{"k":1,"m":[11.0,25.5,24.0,21.0,20.8,22.0,20.9,20.0,18.9,18.5,18.5,21.9,24.4,25.6,27.1,27.2,27.2,32.1,32.5,33.6,36.3,39.4,42.0,42.2,42.4,43.5,43.4,43.5,43.9,45.5,45.3,46.2,46.4,47.3,48.5,49.1,49.4,52.8,55.5,58.0,60.0,62.2,64.7,65.3,67.2,69.8,70.3,70.6,71.3,73.0,73.1,76.4,77.0,76.9,77.8,77.9,78.6,80.5,79.7,79.2,78.5,79.0,79.4,79.7,79.2,78.8,78.1,77.5,77.9,78.3,77.7,77.5,76.9,77.4,78.2,79.1,80.2,81.3,83.1,85.0,88.2,91.5,96.3,100.0,104.8,106.5,111.0,115.3,119.1,123.4,124.5,126.0,127.5,129.2,131.0,132.0,132.9,133.6,134.2,134.5,136.1,137.7,139.3,140.8,142.2,143.4,144.6,146.2,147.4,149.2,151.0,152.6,154.9,156.7,159.6,162.5,163.0,163.9,165.1,169.5,169.5,170.0,171.8,172.4,173.1,173.3,175.1,176.9,177.2,178.4,179.9,179.8,180.6,181.3,181.8,182.7,183.8,183.5,183.9,184.9,186.5,188.1,191.2,195.3,198.8,201.9,206.0,208.8,212.7,216.2,220.4,222.9,226.8,229.0,232.7,236.9,239.4,242.5,246.9,251.4,256.1,260.0,262.3,263.3,266.9,271.4,276.1,278.5,282.1,285.6,289.4,293.5,296.8,300.4,304.0,306.6,310.0,313.4,316.1,318.8,320.4,321.7,321.8,322.7,322.7,325.2,325.2,324.1,322.8,322.8,322.7,325.1,327.0,329.0,331.0,331.6,334.4,335.2,338.3,338.9,342.2,343.5,346.7,349.8,351.8,355.2,359.0,362.2,365.3,368.3,371.0,373.0,373.1,375.9,377.6,379.3,383.6,386.5,390.0,390.0,394.1,397.5,399.7,403.6,407.5,411.6,414.4,417.2,421.3,424.1,427.2,431.7,435.3,438.9,442.4,445.8,449.2,452.7,455.7,458.2,460.1,462.0,462.2,462.2,462.2,462.2,462.2,462.0,462.0,460.2,460.2,460.2,460.2,462.4,462.4,462.4,463.7,463.7,463.9,463.9,463.9,463.9,465.5,468.6,469.5,469.5,469.5,471.7,472.1,472.4,473.3,473.6,475.0],"r":[11,40,21,12,20,28,14,14,10,15,19,59,54,42,48,28,27,116,39,55,91,103,100,48,46,70,41,46,56,92,39,73,53,77,90,69,60,179,159,154,141,152,171,92,151,185,95,84,103,156,79,244,109,74,127,82,115,190,35,49,36,111,101,99,51,48,37,38,102,107,37,60,32,113,140,150,159,165,230,233,340,361,492,410,500,252,500,487,461,500,228,258,265,291,300,223,225,198,190,165,172,201,179,164,160,154,128,175,128,202,197,214,289,217,336,325,76,204,158,500,89,151,283,108,112,88,225,222,86,216,193,53,137,144,147,160,163,150,197,255,302,310,485,500,500,500,500,362,500,500,500,500,500,287,500,500,370,500,473,500,500,500,340,193,415,500,500,279,460,463,417,470,356,479,500,410,500,500,500,500,500,500,500,500,500,500,500,373,332,500,222,500,448,500,500,281,500,281,500,228,500,328,500,471,362,500,500,500,435,500,475,408,301,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,340,500,327,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500],"v":[45,408,119,34,79,146,22,18,7,16,29,463,369,200,255,59,50,1276,119,269,762,925,846,156,133,357,96,120,185,565,89,316,147,337,465,246,177,1522,1235,1140,951,1048,1229,365,938,1262,354,274,394,846,245,1563,401,240,510,263,413,963,475,353,487,375,330,322,362,385,495,477,334,356,467,291,512,395,578,659,733,782,1294,1308,1966,2043,2499,2172,2413,1278,2287,2187,2047,2083,948,1075,1073,1157,1157,787,775,646,605,519,536,620,550,516,510,504,506,537,514,593,580,616,813,579,847,756,732,497,568,1828,726,535,749,647,639,801,606,597,814,591,546,1270,506,481,455,430,412,380,479,724,868,889,1488,1316,1272,1217,1190,929,1148,1125,1101,1077,1052,710,1004,981,805,936,890,894,874,854,702,658,746,791,779,648,735,728,698,713,664,701,700,669,686,679,673,667,661,655,650,645,641,637,633,648,668,624,842,620,627,617,616,736,614,740,613,857,612,683,612,618,661,612,612,612,626,611,609,627,694,612,614,606,622,600,612,612,615,616,608,603,603,604,604,603,603,603,602,602,601,601,601,600,600,600,599,594,599,599,598,563,594,590,592,525,526,467,563,563,578,567,594,619,632,560,592,547,604,668,553,567,610,583,595,574,600,625,589,578,582]},"baseline_seed1":{"k":1,"m":[13.0,26.5,33.3,35.0,32.6,42.5,53.0,53.4,51.3,54.8,53.7,52.1,51.4,49.4,47.4,48.6,48.8,48.6,49.2,48.3,47.7,47.5,55.2,55.7,55.8,57.8,60.3,60.2,60.6,59.6,61.0,60.3,59.5,59.1,58.3,57.7,59.1,61.2,62.7,64.8,68.0,71.8,72.4,76.8,83.7,87.8,93.5,102.0,110.1,117.9,125.4,132.6,139.5,146.2,149.4,153.3,154.1,157.4,163.3,165.9,171.4,176.7,181.8,183.1,184.5,187.6,189.8,190.1,194.0,198.4,199.9,204.1,208.2,212.1,215.9,219.7,223.3,226.9,230.3,233.7,237.0,240.2,243.3,246.4,249.4,252.3,254.1,254.8,257.6,260.3,261.4,264.0,266.5,269.0,271.4,272.7,272.7,275.0,277.3,279.5,282.5,285.9,288.8,293.4,298.2,302.3,306.1,310.6,315.2,318.3,322.8,327.5,332.1,336.8,341.6,344.5,349.0,352.9,357.3,362.0,366.6,371.2,373.9,378.3,382.6,386.5,389.6,394.1,397.6,401.5,404.3,408.9,413.6,418.1,422.8,427.4,431.4,435.0,438.8,442.3,445.4,448.1,452.1,454.4,455.5,457.8,459.3,459.1,457.2,457.0,456.8,456.8,456.8,456.8,457.9,459.2,462.3,463.6,463.6,463.2,461.8,461.8,460.7,463.0,465.4,466.4,468.1,471.0,471.4,467.4,469.3,469.3,468.2,468.2,468.2,468.2,468.2,468.2,468.2,464.5,464.5,464.5,464.5,464.5,464.5,464.5,461.4,463.0,461.8,461.8,460.5,460.5,460.5,458.7,458.1,459.2,459.0,459.0,459.0,459.0,460.8,461.5,463.1,463.1,463.1,463.1,463.1,463.1,463.1,463.7,463.7,463.7,463.7,463.7,463.7,465.2,465.2,465.9,465.9,465.9,465.9,465.9,465.9,465.9,465.9,465.9,466.5,466.5,467.3,467.9,469.1,469.1,469.1,469.1,469.1,469.1,469.1,469.1,469.1,467.0,467.0,465.7,465.7,463.9,463.9,463.8,463.8,462.5,461.6,461.8,462.0,461.8,461.8,461.8,462.5,462.5,462.5,462.7,461.4,462.2,463.6,463.6,464.7,464.7,464.7,464.7,464.7,461.8,461.8,465.8,465.8,465.8,466.1,466.0,464.5,464.5,464.5,464.5,462.9,466.6,466.6,466.6,466.6,465.9,465.9,465.9,469.9,470.1,471.3,470.1,472.7,471.2,471.2,472.5,473.0,473.0,474.5,471.8,470.5,468.1,468.1,468.5,467.5,467.2,464.9,463.1,461.1,459.4,457.5,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,456.9,457.0,457.0,457.0,457.0,457.0,457.0,457.0,457.0,457.0,457.0,459.1,459.1,460.4,460.4,462.3,462.3,462.3,462.3,463.7,466.6,466.6,466.6,466.8,466.8,466.8,466.8,466.8,466.8,466.8,468.0,469.3,469.3,469.3,469.3,469.3,469.3,469.3,469.3,472.3,472.3,472.3,472.3,472.3,473.2,473.2,474.7,474.7,474.7,474.7,476.4],"r":[13,40,47,40,23,92,116,56,35,86,43,34,43,24,19,67,52,44,61,32,34,43,226,66,60,107,126,58,69,31,104,38,33,46,33,37,108,138,122,148,192,229,100,266,385,274,355,500,500,500,500,500,500,500,324,366,196,351,500,324,500,500,500,264,270,393,333,213,458,500,308,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,409,319,500,500,364,500,500,500,500,393,274,500,500,500,313,373,344,500,500,500,500,500,500,390,500,500,500,500,500,353,500,435,500,500,500,500,500,500,495,500,436,500,425,422,381,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,487,310,474,483,500,500,500,434,500,500,479,500,291,359,500,387,500,500,500,500,500,500,102,500,500,384,500,500,500,500,500,500,129,500,500,500,500,500,500,103,476,380,500,236,500,500,319,443,500,254,500,500,500,500,439,500,500,500,500,500,500,500,458,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,482,500,500,500,500,500,500,500,500,500,289,500,375,500,313,500,494,500,361,212,500,500,483,500,500,500,500,500,500,374,368,500,500,500,500,500,500,500,205,500,500,500,500,413,491,353,500,500,500,337,500,500,500,500,432,500,500,500,500,500,376,500,353,500,441,500,500,398,229,378,259,500,472,409,468,271,314,298,331,317,389,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500],"v":[58,400,497,353,107,1291,1740,499,172,971,234,122,203,41,26,477,260,164,346,66,74,129,2755,344,264,881,1142,215,314,74,717,87,86,113,94,96,680,1055,830,1143,1658,2031,498,2293,3087,2248,2766,3365,3277,3187,3096,3006,2918,2829,1992,2143,1000,1936,2419,1684,2278,2204,2136,1176,1170,1646,1378,788,1685,1732,1134,1636,1590,1545,1502,1459,1418,1378,1340,1303,1267,1232,1199,1167,1137,1107,954,781,1029,1005,814,962,942,923,905,785,651,856,842,829,672,714,687,783,774,764,755,746,738,683,722,715,708,702,695,656,684,665,674,669,665,661,657,653,649,646,640,640,637,627,643,628,626,626,624,621,621,613,609,558,616,618,627,512,503,576,738,553,382,546,462,566,602,428,516,521,293,445,413,761,302,502,539,510,599,575,583,460,504,1953,447,582,397,769,549,798,519,710,579,1355,489,477,523,582,463,580,1945,453,661,474,854,535,699,440,479,622,547,607,533,665,509,457,506,388,541,541,506,446,452,404,494,523,517,559,615,587,617,599,615,616,618,618,618,611,612,609,612,615,615,613,591,600,582,602,609,599,596,597,599,827,598,669,599,680,586,510,597,543,767,574,573,514,582,584,599,599,599,598,673,679,599,599,599,599,599,599,599,1042,600,600,600,600,642,602,689,601,601,600,698,600,594,571,547,614,568,600,603,562,593,618,539,656,556,555,591,620,520,835,639,564,612,469,455,429,486,310,386,449,296,743,587,461,574,642,620,601,600,600,596,592,598,595,574,598,597,589,598,597,598,598,597,599,598,597,614,596,597,597,580,580,586,518,548,586,545,606,549,537,585,575,597,629,586,588,588,573,599,576,570,590,605,616,577,611,551,630,606,625,551,577,591,548,545,597,594,607,605,588,591]},"baseline_seed2":{"k":1,"m":[43.0,31.5,26.3,36.0,34.8,31.8,28.9,28.9,30.1,30.7,29.6,28.7,28.5,28.0,29.0,28.8,28.8,28.7,29.2,29.6,29.2,28.8,29.1,29.7,29.4,29.8,30.8,30.5,30.6,31.3,31.2,30.9,31.2,31.4,32.3,32.9,33.4,34.8,35.4,35.7,36.2,37.8,37.9,38.6,39.5,39.9,40.0,41.1,42.2,43.5,43.9,45.3,46.3,46.9,47.2,47.6,47.7,47.7,49.5,50.5,50.7,51.2,52.7,52.9,53.2,53.8,54.8,56.2,56.0,56.9,57.1,57.0,56.8,57.2,57.8,58.1,58.3,59.2,59.8,61.2,62.3,63.0,63.7,64.3,65.4,65.3,65.9,66.2,66.9,67.2,67.6,68.1,68.2,68.5,68.9,69.1,69.6,69.7,69.9,70.7,71.1,71.8,73.1,73.3,73.4,74.0,76.3,79.4,80.4,82.8,84.5,85.0,86.4,87.9,89.7,90.8,92.0,93.4,94.9,96.4,97.8,101.2,103.3,107.8,111.2,115.8,118.5,119.0,122.5,124.3,127.2,130.9,131.8,133.0,133.7,134.5,135.1,135.2,135.1,135.6,135.8,135.9,136.3,136.6,136.9,137.4,138.4,138.7,138.9,139.1,139.6,139.8,139.9,140.2,140.2,140.4,140.6,140.7,140.1,140.2,140.8,141.9,141.9,142.8,144.0,145.4,147.2,148.4,151.8,154.1,157.0,161.4,166.0,168.8,172.1,176.3,180.6,184.3,188.2,191.5,195.0,198.8,201.7,204.7,208.0,211.3,214.6,217.4,220.4,223.3,226.0,228.7,231.3,233.7,236.5,239.5,241.4,244.8,247.7,249.2,251.2,252.3,253.4,254.8,256.2,257.3,257.1,255.4,255.6,254.5,254.7,255.9,255.9,256.4,256.2,256.6,257.2,257.4,257.4,257.0,257.1,256.0,255.3,252.5,250.9,247.7,246.5,247.8,245.7,245.7,244.8,243.5,245.9,248.4,251.3,255.0,257.9,260.8,264.5,267.4,269.5,271.0,273.2,275.1,276.6,277.8,279.4,280.2,282.1,283.5,285.4,286.4,287.8,289.6,291.6,292.7,294.9,296.6,297.9,299.0,300.3,300.6,301.6,302.0,302.1,301.9,301.5,301.5,299.9,298.5,297.0,294.1,291.1,289.7,287.7,284.8,282.0,279.5,276.9,274.4,271.9,269.7,268.3,267.4,264.9,264.1,262.6,262.0,261.0,261.1,260.7,261.0,261.4,261.6,261.4,262.1,264.1,264.7,265.9,267.4,269.0,271.9,274.3,277.1,280.4,283.4,286.2,289.5,293.0,296.4,298.7,301.8,304.1,306.1,307.1,309.0,310.6,312.0,313.8,315.6,316.8,317.6,319.1,320.2,321.4,322.4,323.6,325.0,326.4,327.1,328.3,328.7,329.5,329.4,330.1,330.1,331.0,332.2,333.0,334.2,336.3,338.6,340.7,342.7,345.1,347.9,349.8,352.8,352.7,355.2,357.1,359.7,361.6,360.5,362.5,365.3,367.5,370.2,373.0,375.6,378.1,380.9,383.4,386.5,389.5,392.3,394.8,396.1,398.9,401.9,404.8,407.6,407.7,408.3,411.0,413.9,416.7,419.2,421.8,424.3,426.8,429.0,431.2,433.0,435.6,437.6,439.7,441.5,443.3,443.3,444.9,445.8,447.0,448.5,449.8,450.1,450.1,450.3,450.3,450.9,451.5,451.5,451.5,451.5,451.5,451.5,451.5,451.5,451.5,451.5,452.0,452.1,453.0,453.9,455.8,457.1,458.5,460.2,461.6,463.1,465.2,466.9,468.8,470.5,472.3,474.4,476.2],"r":[43,20,16,65,30,17,11,29,40,36,19,18,27,21,43,26,29,26,39,37,21,21,35,43,24,38,57,24,32,51,29,22,39,38,64,55,50,86,60,45,57,104,43,69,77,60,45,90,97,105,66,117,98,78,62,74,50,51,149,113,62,79,150,62,71,99,116,154,40,117,71,53,40,91,102,77,73,127,108,176,147,121,124,113,158,52,115,97,124,96,106,116,77,94,108,84,120,81,90,146,80,99,143,84,36,84,239,339,137,274,189,68,176,164,223,140,147,171,182,190,163,356,243,500,362,500,324,72,385,229,322,389,133,151,140,129,119,95,46,93,80,118,76,106,107,103,144,125,120,117,123,136,108,109,56,100,70,53,92,121,124,192,151,150,189,241,292,280,378,345,359,500,500,371,427,500,500,500,500,500,500,500,413,413,492,379,440,378,423,392,376,388,330,336,389,388,309,421,381,293,279,206,260,218,179,192,223,168,152,166,211,185,178,212,205,182,205,189,180,160,171,247,170,216,205,179,207,203,175,227,226,267,366,409,423,500,408,383,419,381,292,270,292,297,258,225,305,203,312,253,312,239,252,288,250,218,282,226,218,237,254,223,247,187,204,221,250,282,221,198,216,208,201,226,226,215,220,248,245,244,256,277,275,324,240,300,291,315,323,398,343,409,378,354,370,461,500,489,500,438,440,500,500,500,500,500,500,500,500,500,445,491,410,412,312,363,366,330,362,343,292,328,318,329,320,283,327,339,313,297,351,306,448,390,500,500,500,500,500,500,500,500,500,500,500,500,500,500,307,500,500,500,447,168,450,500,500,500,500,500,500,500,500,500,500,500,500,416,500,500,500,489,210,289,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,397,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500],"v":[467,108,60,789,174,42,10,119,231,167,28,23,62,31,186,47,60,44,118,98,37,39,78,128,46,89,241,52,62,170,59,65,87,83,278,189,146,515,217,110,180,687,100,261,325,177,109,423,459,554,199,643,422,231,139,229,176,182,849,423,79,246,779,214,130,1082,449,933,346,438,247,286,378,293,342,256,251,498,250,809,566,322,342,247,630,358,271,257,420,291,326,274,132,115,150,58,417,126,168,630,232,134,644,59,768,148,1051,1450,457,1087,664,312,477,538,887,473,237,354,719,447,279,1126,656,1473,1062,1402,894,827,934,610,864,979,589,571,599,640,689,856,1631,863,985,665,986,691,665,665,532,544,540,533,507,489,512,495,864,488,639,803,460,421,420,671,497,496,684,965,1223,1168,1569,1434,1468,2359,1807,1418,1544,1635,1613,1557,1501,1439,1312,1287,1507,1553,1278,840,900,739,773,687,647,683,538,534,571,560,379,478,394,252,234,135,171,123,141,131,121,115,147,108,91,76,72,77,73,26,36,68,41,42,14,61,19,70,33,29,54,19,24,36,34,66,145,637,632,292,203,652,634,654,744,783,744,736,804,889,717,955,702,786,694,801,765,705,752,814,694,770,765,696,649,678,650,738,684,635,570,517,494,499,501,507,452,465,441,390,339,370,331,302,303,303,278,360,202,293,261,288,305,387,309,385,339,274,278,357,533,368,368,339,320,499,508,327,508,492,305,552,410,401,452,317,201,200,84,106,118,81,67,98,45,64,47,60,75,123,118,65,42,36,62,65,112,76,128,273,169,646,649,649,649,650,650,649,648,645,632,632,921,636,546,632,609,1476,519,552,613,679,631,588,623,612,613,596,601,634,554,662,610,607,621,531,1042,647,600,561,525,598,537,554,602,613,553,434,596,531,544,578,524,449,542,609,570,599,555,473,529,589,627,682,491,566,433,610,616,588,632,600,604,536,606,646,614,614,605,621,606,611,605,605,608,598,603,610,603,602,607]},"raw_seed0":{"k":10,"m":[11.0,19.1,18.4,16.7,16.6,16.1,16.7,18.2,20.5,21.9,24.9,27.8,32.3,34.5,36.8,39.1,41.9,44.9,48.9,64.1,94.6,134.2,177.9,216.1,258.6,291.1,306.5,311.3,310.3,302.4,277.7,242.9,205.8,178.0,149.5,125.6,110.7,101.7,96.7,88.2,85.2,92.7,92.5,97.6,95.2,120.9,156.9,172.2,179.3,188.3,191.0,184.6,190.6,188.1,187.4,160.8,132.5,132.9,141.1,145.3,170.8,198.8,203.1,204.2,203.2,203.7,200.1,202.1,201.4,197.8,169.1,137.8,132.8,131.7,142.2,149.1,155.1,148.8,145.1,150.0,161.2,171.4,164.5,160.0,146.9,139.6,142.2,170.8,199.4,195.4,190.1,190.9,199.4,206.5,221.8,257.3,289.4,297.9,306.8,344.1,377.8,408.5,438.9,460.5,451.0,417.8,379.9,341.5,302.9,264.4,229.5,191.8,150.3,114.0,100.1,89.3,81.0,73.9,67.2,61.8,60.0,59.7,62.2,69.3,78.9,89.5,99.5,109.6,124.0,139.4,150.4,163.6,191.4,228.5,262.7,286.0,311.0,346.5,377.4,399.2,405.8,406.3,390.6,362.1,332.9,312.7,289.4,255.0,222.3,194.6,180.5,168.7,158.3,150.3,146.0,143.6,143.2,141.9,137.9,133.1,129.5,122.4,117.4,114.8,107.3,96.8,85.7,76.7,69.1,62.9,56.2,52.9,47.6,40.7,37.5,36.2,34.7,31.3,27.5,24.7,23.3,22.2,21.5,20.9,20.2,19.6,19.4,19.4,19.6,20.1,20.5,21.2,22.1,22.5,23.2,24.1,24.9,26.1,26.8,27.2,27.1,27.0,26.9,27.1,27.0,27.1,27.7,28.1,28.8,30.3,32.6,34.9,37.3,42.0,49.7,57.8,65.5,74.0,82.4,90.1,96.9,103.0,108.3,109.9,103.8,96.6,89.3,81.1,74.8,69.2,64.2,63.4,63.5,59.4,59.1,58.6,60.8,66.4,71.3,76.0,82.9,93.0,110.8,155.0,201.1,247.6,291.5,332.0,346.8,351.0,350.9,342.6,325.1,285.9,242.9,196.0,149.3,103.1,82.4,71.2,63.5,56.6,54.3,51.9,48.9,48.3,48.1,47.7,50.7,57.1,61.8,67.1,66.6,61.5,59.3,58.5,56.7,54.7,48.3,39.0,30.0,21.1,14.5,13.4,12.9,12.7,12.8,13.0,13.3,13.7,14.1,14.6,15.2,15.5,15.7,15.6,15.4,15.2,14.9,14.6],"r":[]},"raw_seed1":{"k":10,"m":[13.0,11.9,11.0,10.7,10.8,10.7,10.6,10.5,10.4,10.3,10.2,10.0,10.0,10.1,9.9,9.8,9.8,9.7,9.7,9.7,9.6,9.6,9.5,9.4,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.5,9.5,9.6,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.3,9.2,9.2,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.3,9.4,9.3,9.4,9.4,9.5,9.4,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.3,9.4,9.3,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.3,9.4,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.4,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.4,9.4,9.4,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.5,9.6,9.6,9.6,9.6,9.5,9.5,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.4,9.3,9.4,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.3],"r":[]},"raw_seed2":{"k":10,"m":[43.0,28.7,30.0,27.5,24.9,23.5,23.1,24.0,25.2,29.3,32.0,34.3,33.9,34.3,35.4,36.6,38.0,39.4,42.0,39.9,37.3,34.6,34.2,33.6,32.9,31.6,29.7,27.7,24.2,22.7,23.0,24.8,30.4,31.5,30.9,30.4,29.7,28.4,26.9,25.2,22.8,19.6,12.4,10.3,9.9,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.5,9.6,9.6,9.7,9.7,9.6,9.6,9.6,9.6,9.6,9.6,9.5,9.5,9.5,9.5,9.5,9.6,9.6,9.6,9.7,9.6,9.6,9.6,9.6,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.5,9.6,9.6,9.7,9.7,9.7,9.8,9.7,9.8,9.7,9.7,9.7,9.6,9.6,9.7,9.7,9.7,9.7,9.8,10.0,10.2,11.6,13.8,14.9,17.1,23.2,33.0,37.4,39.2,40.3,40.7,39.5,37.5,36.2,33.9,27.8,17.9,13.5,11.6,10.3,9.7,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.4,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.2,9.2,9.3,9.3,9.3,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.5,9.5,9.4,9.5,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.4,9.4,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4],"r":[]},"scale_seed0":{"k":10,"m":[11.0,16.6,14.3,12.8,12.1,11.5,11.3,10.9,10.8,10.6,10.5,9.7,9.5,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.3,9.4,9.4,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.5,9.5,9.6,9.6,9.6,9.6,9.6,9.6,9.5,9.5,9.5,9.5,9.4,9.5,9.5,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.5,9.5,9.5,9.5,9.4,9.4,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.4,9.3,9.4,9.4,9.4,9.4,9.5,9.4,9.5,9.5,9.4,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.3,9.3,9.3,9.2,9.2,9.2,9.3,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.5,9.4,9.5,9.5,9.5,9.4,9.4,9.5,9.5,9.5,9.5,9.5,9.5,9.4,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.6,9.6,9.5,9.6,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.3,9.3,9.3,9.3,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.3,9.4,9.4,9.4,9.4,9.3,9.3,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.4,9.3,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.5,9.6,9.5,9.6,9.6,9.5,9.5,9.5,9.5,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4],"r":[]},"scale_seed1":{"k":10,"m":[13.0,11.9,11.0,10.5,10.7,10.9,11.0,11.2,11.1,11.1,10.9,10.7,10.7,10.7,10.5,10.2,10.1,9.7,9.7,9.5,9.5,9.5,9.4,9.4,9.3,9.3,9.2,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.5,9.5,9.6,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.3,9.2,9.2,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.3,9.4,9.3,9.4,9.4,9.5,9.4,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.3,9.4,9.3,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.3,9.4,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.4,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.4,9.4,9.4,9.3,9.3,9.2,9.2,9.2,9.2,9.2,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.5,9.6,9.6,9.6,9.6,9.5,9.5,9.5,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.4,9.3,9.4,9.3,9.3,9.3,9.2,9.2,9.2,9.2,9.3],"r":[]},"scale_seed2":{"k":10,"m":[43.0,28.0,24.1,22.5,20.5,19.2,18.0,17.3,16.7,16.6,16.7,16.1,16.2,17.1,19.0,20.7,21.5,21.7,21.5,21.0,20.0,18.8,17.6,15.7,13.3,11.2,10.2,9.7,9.6,9.5,9.4,9.4,9.5,9.6,9.6,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.5,9.4,9.4,9.5,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.3,9.2,9.2,9.3,9.3,9.3,9.2,9.3,9.3,9.2,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.4,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.2,9.2,9.3,9.3,9.3,9.2,9.3,9.3,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.5,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.3,9.2,9.3,9.3,9.3,9.3,9.3,9.3,9.4,9.4,9.4,9.5,9.5,9.4,9.5,9.4,9.4,9.4,9.4,9.5,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.3,9.3,9.3,9.4,9.4,9.5,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.4,9.3,9.4,9.4,9.4,9.4,9.4,9.4,9.4],"r":[]}}</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const press=(btns,on)=>btns.forEach(b=>b.setAttribute("aria-pressed",b===on?"true":"false"));
+const f=(x,d=2)=>(Math.round(x*10**d)/10**d).toString();
+const sgn=x=>(x>0?"+":"")+f(x,1);
+const bar=(x,max,lab)=>{const w=Math.min(50,50*Math.abs(x)/max);return `<div class="row"><span>${lab}</span><span class="axis"><i style="left:${x<0?50-w:50}%;width:${w}%;background:${x<0?"#d7262e":"#7fb0ff"}"></i></span><b>${sgn(x)}</b></div>`};
+const disc=(r,d,g)=>{const o=[];let run=0;for(let t=r.length-1;t>=0;t--){run=r[t]+g*run*(1-d[t]);o[t]=run}return o};
+
+// 1 return
+const R=[0,0,10];
+$("rwTiles").innerHTML=R.map((r,i)=>`<span class="tile"><small>move ${i+1}</small>${r}</span>`).join("");
+function ret(){const g=+$("gam").value;$("gamV").textContent=g.toFixed(2);const G=disc(R,[0,0,1],g);
+ $("rtTiles").innerHTML=G.map((x,i)=>`<span class="tile b"><small>move ${i+1}</small>${f(x)}</span>`).join("");
+ $("rtRead").textContent=`Move 3 is just its reward (10). Move 2 = 0 + ${g.toFixed(2)} × ${f(G[2])} = ${f(G[1])}. Move 1 = 0 + ${g.toFixed(2)} × ${f(G[1])} = ${f(G[0])}.`}
+$("gam").oninput=ret;ret();
+
+// 2 done
+const DR=[0,0,-8,0,0,8],DD=[0,0,1,0,0,1];
+function done(on){const G=disc(DR,on?DD:[0,0,0,0,0,1],1);
+ $("dTiles").innerHTML=DR.map((r,i)=>`${i===3?'<span style="display:inline-block;width:10px"></span>':''}<span class="tile ${G[i]<0?"r":"b"}"><small>${i<3?"hand 1":"hand 2"}${DD[i]?" end":""}</small>${f(G[i])}</span>`).join("");
+ $("dRead").textContent=on?"Hand 1's moves all get −8: the deal-in is punished. Hand 2's moves get +8.":"Hand 1's moves get 0: the +8 from the next hand cancelled the −8. The agent learns dealing in is free."}
+$("dOn").onclick=e=>{press([$("dOn"),$("dOff")],e.currentTarget);done(true)};
+$("dOff").onclick=e=>{press([$("dOn"),$("dOff")],e.currentTarget);done(false)};done(true);
+
+// 3 gae
+const GR=[0,0,0,10],GV=[6,5,7,8],g9=0.9;
+$("gRows").innerHTML=GR.map((r,i)=>`<span class="tile"><small>move ${i+1}</small>r ${r}</span>`).join("")+"<br>"+GV.map((v,i)=>`<span class="tile b"><small>guess V</small>${v}</span>`).join("");
+function gae(){const l=+$("lam").value;$("lamV").textContent=l.toFixed(2);const A=[];let nx=0;
+ for(let t=3;t>=0;t--){const nv=t===3?0:GV[t+1];const nd=t===3?0:1;const d=GR[t]+g9*nv*nd-GV[t];nx=d+g9*l*nd*nx;A[t]=nx}
+ $("gAdv").innerHTML=A.map((a,i)=>bar(a,6,"move "+(i+1))).join("");
+ $("gRead").textContent=l===0?"λ = 0: each move gets only its own surprise. The guess is trusted fully.":l===1?"λ = 1: each move gets return − V. Every later surprise flows back, luck included.":"In between: later surprises flow back, but shrink by γλ each step."}
+$("lam").oninput=gae;gae();
+
+// 4 normalise
+const NX=[40,35,30,-10,-60];
+const nz=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length,sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length);return a.map(x=>(x-m)/(sd+1e-8))};
+function norm(on){const a=on?nz(NX):NX;$("nRows").innerHTML=a.map((x,i)=>bar(x,on?2.5:65,"move "+(i+1))).join("");
+ $("nRead").textContent=on?"Same order, now roughly between −2 and +1. Every episode gets updates of about this size.":"Raw advantages from one episode: big numbers, so a big update. Another episode might be ±3."}
+$("nRaw").onclick=e=>{press([$("nRaw"),$("nNorm")],e.currentTarget);norm(false)};
+$("nNorm").onclick=e=>{press([$("nRaw"),$("nNorm")],e.currentTarget);norm(true)};norm(false);
+
+// 5 cartpole
+function cp(){const a=+$("tilt").value;$("tiltV").textContent=a;const r=a*Math.PI/180,bx=260,by=170,L=130;
+ const tx=bx+L*Math.sin(r),ty=by-L*Math.cos(r),over=Math.abs(a)>12;
+ $("cp").innerHTML=`<line x1="20" y1="215" x2="500" y2="215" stroke="#cfe3d9" stroke-width="4"/><line x1="${bx}" y1="${by}" x2="${bx}" y2="40" stroke="#cfe3d9" stroke-dasharray="4 6" opacity=".5"/>
+ <rect x="${bx-60}" y="${by}" width="120" height="36" rx="8" fill="#f6f2e6"/><circle cx="${bx-38}" cy="216" r="10" fill="#14201b"/><circle cx="${bx+38}" cy="216" r="10" fill="#14201b"/>
+ <line x1="${bx}" y1="${by}" x2="${tx}" y2="${ty}" stroke="${over?"#d7262e":"#e8c46a"}" stroke-width="10" stroke-linecap="round"/><circle cx="${bx}" cy="${by}" r="6" fill="#14201b"/>
+ <text x="${bx}" y="250" text-anchor="middle" font-size="14" fill="#eef5f1">cart: push left / right</text><text x="${tx+(a>=0?12:-12)}" y="${ty}" text-anchor="${a>=0?"start":"end"}" font-size="14" fill="#eef5f1">${a}°</text>`;
+ $("tiltRead").textContent=over?"Past about 12°: the pole counts as fallen. Game over.":a===0?"Upright. Gravity will tip it any moment.":`Leaning ${a>0?"right":"left"}. To fix it, push the cart ${a>0?"right":"left"}, so the bottom gets back under the top.`}
+$("tilt").oninput=cp;cp();
+
+// 6 knobs
+function knobs(){const k1=+$("k1").value,k2=+$("k2").value;$("k1V").textContent=k1;$("k2V").textContent=k2;
+ const s=k1*0.1+k2*0.5,pr=1/(1+Math.exp(-2*s)),R=Math.round(pr*100);
+ $("kOdds").innerHTML=`<div class="row"><span>push left</span><span class="track"><i style="width:${100-R}%;background:#7fb0ff"></i></span><b>${100-R}%</b></div><div class="row"><span>push right</span><span class="track"><i style="width:${R}%;background:#f6f2e6"></i></span><b>${R}%</b></div>`;
+ $("kRead").textContent=`Score ${f(s)}. ${R>60?"Mostly pushes right: the correct way, under the falling pole.":R<40?"Mostly pushes left: the wrong way, and the pole falls faster.":"About 50/50: it hasn't learned yet."} The dice still roll, so the other move is sometimes tried.`}
+$("k1").oninput=knobs;$("k2").oninput=knobs;knobs();
+
+// 7 advantage
+$("aRows").innerHTML=[["Game A: push right",5],["Game B: push left",120]].map(([n,r])=>`<p style="margin:10px 0 2px;font-weight:600">${n}: lasted ${r} more</p>${bar(r-50,75,r+" − 50")}<p style="margin:0;font-size:15px">${r<50?"worse than usual → push right less here":"better than usual → push left more here"}</p>`).join("");
+
+// charts
+const D=JSON.parse($("runs").textContent);
+const COL={baseline:["#f6f2e6","#e8c46a","#ffffff"],scale:["#7fb0ff","#5b8fe0","#a9c8ff"],raw:["#d7262e","#ff6b6b","#f3a3a6"]};
+let mode="all";
+function line(pts,W,H,xm,ym,col,w,op){return `<polyline fill="none" stroke="${col}" stroke-width="${w}" opacity="${op}" stroke-linejoin="round" points="${pts.map(([x,y])=>`${(44+(W-54)*x/xm).toFixed(1)},${(H-28-(H-44)*Math.min(y,ym)/ym).toFixed(1)}`).join(" ")}"/>`}
+function axes(W,H,xm,ym,xt,yt,ylab){let s="";for(const y of yt){const py=H-28-(H-44)*y/ym;s+=`<line x1="44" x2="${W-10}" y1="${py}" y2="${py}" stroke="#cfe3d9" opacity=".15"/><text x="38" y="${py+4}" text-anchor="end" font-size="12" fill="#cfe3d9">${y}</text>`}
+ for(const x of xt){const px=44+(W-54)*x/xm;s+=`<text x="${px}" y="${H-10}" text-anchor="middle" font-size="12" fill="#cfe3d9">${x}</text>`}return s+`<text x="${W-10}" y="${H-10}" text-anchor="end" font-size="12" fill="#cfe3d9">${ylab}</text>`}
+function drawMean(){const svg=$("cMean"),W=Math.max(300,svg.clientWidth||600),H=Math.round(W*0.62);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ let s=axes(W,H,3000,500,[0,1000,2000,3000],[0,100,200,300,400,500],"game");
+ const py=H-28-(H-44)*475/500;s+=`<line x1="44" x2="${W-10}" y1="${py}" y2="${py}" stroke="#e8c46a" stroke-dasharray="6 5"/><text x="${W-12}" y="${py-6}" text-anchor="end" font-size="12" fill="#e8c46a">solved = 475</text>`;
+ const leg=[];
+ for(const [n,r] of Object.entries(D)){const [m,sd]=n.split("_seed");const on=mode==="all"||mode===m;const c=COL[m][+sd];
+  s+=line(r.m.map((y,i)=>[i*r.k,y]),W,H,3000,500,c,on?2.2:1,on?1:.12);if(on)leg.push(`<span style="--c:${c}">${m} seed ${sd}</span>`)}
+ svg.innerHTML=s;$("cLeg").innerHTML=leg.join("")}
+function drawSmall(id,arr,ym,yt,lab){const svg=$(id),W=Math.max(260,svg.clientWidth||400),H=Math.round(W*0.62);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const xm=arr.length;let s=axes(W,H,xm,ym,[0,100,200,xm-1],yt,lab);
+ s+=line(arr.map((y,i)=>[i,y]),W,H,xm,ym,"#cfe3d9",1,.4);
+ let e=arr[0];const sm=arr.map(y=>e=0.9*e+0.1*y);s+=line(sm.map((y,i)=>[i,y]),W,H,xm,ym,"#e8c46a",2.5,1);svg.innerHTML=s}
+function drawAll(){drawMean();drawSmall("cEp",D.baseline_seed0.r,500,[0,250,500],"game");drawSmall("cVl",D.baseline_seed0.v,3000,[0,1000,2000,3000],"game")}
+const mb=[...document.querySelectorAll("#mBtns button")];
+mb.forEach(b=>b.onclick=()=>{press(mb,b);mode=b.dataset.m;drawMean()});
+const ro=new ResizeObserver(drawAll);ro.observe($("cMean"));ro.observe($("cEp"));
+
+// 11 zero_grad
+function zg(off){let acc=0;$("zRows").innerHTML=[1,2,3,4,5].map(i=>{acc+=1;const v=off?acc:1;return `<div class="row"><span>game ${i}</span><span class="track"><i style="width:${v*20}%;background:${off&&i>1?"#d7262e":"#f6f2e6"}"></i></span><b>${v}×</b></div>`}).join("");
+ $("zRead").textContent=off?"Each game re-applies every earlier push. By game 5 the knobs turn 5× as far, partly fixing mistakes already fixed.":"Wipe, then one fresh, right-sized push per game."}
+$("zOn").onclick=e=>{press([$("zOn"),$("zOff")],e.currentTarget);zg(false)};
+$("zOff").onclick=e=>{press([$("zOn"),$("zOff")],e.currentTarget);zg(true)};zg(false);
+
+// 14 quiz
+const Q=[
+["Rewards [0, 0, 10], γ = 0.5. What are the returns?","[2.5, 5, 10]. Worked backwards: 10, then 0 + 0.5×10 = 5, then 0 + 0.5×5 = 2.5."],
+["What goes wrong without (1 − done)?","The next game's result leaks into the previous one. A −8 deal-in followed by a +8 win scores 0, so the agent learns dealing in is free. Nothing crashes: it's a silent bug."],
+["What is δ (the surprise)?","What one move actually gave (reward + γ × the next guess) minus what was expected from here (the current guess)."],
+["λ = 0 vs λ = 1?","λ = 0 trusts the guess fully: only this move's own surprise. λ = 1 is return − V: all later surprises, luck included. About 0.95 is the usual balance."],
+["Why does the policy roll dice instead of always picking the favourite?","Exploration. Otherwise it never tries the other move, so it can never find out it was better. The maths also needs the actions to come from the policy's odds."],
+["What is a knob?","A weight: a number the network multiplies inputs by. Different values give different behaviour from the same inputs. Training nudges every one a little after each game."],
+["What does the advantage tell the agent?","Whether a move went better (+) or worse (−) than usual from that state. The − is the only way it can hear \"that was a bad move\"."],
+["Why did scale and raw get stuck at about 9 steps?","Every return is positive, so every move gets \"do more\". The more-picked move snowballs to 100%, the pole falls in about 9 steps, and the dice never roll the other way again."],
+["Why was scale the fair test, and why not normalise the returns?","It differs from baseline in one thing only. Normalising would subtract the mean, which is a baseline in disguise, so scale only divides."],
+["What happens without zero_grad()?","Pushes pile up: each game re-applies all earlier ones, so steps grow and fix mistakes already fixed."],
+["Why .detach() the value in the advantage?","So the policy loss can't change the value net. Only the value loss should train the guesses."],
+["Why does the baseline matter so much in Mahjong?","Luck is huge. Comparing with what a hand like this usually scores separates skill from a lucky deal, so a bad discard in a lucky win isn't praised."]];
+$("qList").innerHTML=Q.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+}
+</script>
+</body>
+</html>
