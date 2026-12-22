@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teaching a computer Mahjong: Exercises 1–3</title>
+<!-- Source of exercises-1-3.pdf. Regenerate (Windows):
+     msedge --headless --no-pdf-header-footer --print-to-pdf=exercises-1-3.pdf exercises-1-3-print.html -->
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  :root {
+    --text: #191919; --muted: #666666; --line: #d9d9d9; --soft: #f5f5f3;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --good: #0aac23; --bad: #dc3c3d;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--text); font-size: 10pt;
+         line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 8px; }
+  h2 { font-size: 17pt; margin: 0 0 6px; padding-bottom: 4px; border-bottom: 3px solid var(--s1); }
+  h3 { font-size: 12.5pt; margin: 18px 0 4px; }
+  p { margin: 6px 0; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .kicker { color: var(--s1); font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+            font-size: 9pt; margin-bottom: 4px; }
+  .lead { font-size: 12pt; color: #333; }
+  .muted { color: var(--muted); }
+  .tile { font-family: "Segoe UI Symbol", "Segoe UI Emoji", sans-serif; font-size: 1.9em;
+          line-height: 1; vertical-align: -0.2em; }
+  .box { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 10px 0;
+         break-inside: avoid; }
+  .mj { border-left: 5px solid var(--s2); background: #fff4ee; border-radius: 6px;
+        padding: 8px 12px; margin: 10px 0; break-inside: avoid; }
+  .mj b:first-child { color: #b44a12; }
+  .key { border-left: 5px solid var(--s1); background: #eef5fd; border-radius: 6px;
+         padding: 8px 12px; margin: 10px 0; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5pt;
+          break-inside: avoid; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 7px; text-align: left;
+           vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .ok { color: var(--good); font-weight: 700; }
+  .no { color: var(--bad); font-weight: 700; }
+  .flow { display: flex; align-items: center; gap: 6px; margin: 10px 0; flex-wrap: wrap;
+          break-inside: avoid; }
+  .step { border: 2px solid var(--s1); border-radius: 8px; padding: 6px 10px; text-align: center;
+          background: #fff; min-width: 70px; }
+  .step small { display: block; color: var(--muted); }
+  .arrow { color: var(--muted); font-size: 16pt; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+          break-inside: avoid; }
+  .card h4 { margin: 0 0 4px; font-size: 11pt; }
+  svg text { font-family: "Segoe UI", sans-serif; }
+  .toc li { margin: 3px 0; }
+  .cover { display: flex; flex-direction: column; justify-content: center; min-height: 250mm; }
+  .big-q { font-size: 13pt; margin: 4px 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  table.compact { font-size: 8.8pt; }
+  table.compact td, table.compact th { padding: 2.5px 6px; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="page cover">
+  <div class="kicker">merjong · study guide · Exercises 1–3</div>
+  <h1>Teaching a computer to play Mahjong</h1>
+  <p class="lead">What we built in the first three exercises, the reinforcement-learning ideas behind
+  them, and what each one means for Mahjong. Written for someone who has never heard of
+  reinforcement learning.</p>
+
+  <svg viewBox="0 0 640 170" width="100%" role="img" aria-label="The learning loop: the agent acts, the table answers with a new state and a reward">
+    <rect x="20" y="45" width="170" height="80" rx="12" fill="#eef5fd" stroke="#257de0" stroke-width="2"/>
+    <text x="105" y="80" text-anchor="middle" font-size="17" font-weight="700">AGENT</text>
+    <text x="105" y="102" text-anchor="middle" font-size="12" fill="#666">the computer player</text>
+    <rect x="450" y="45" width="170" height="80" rx="12" fill="#fff4ee" stroke="#f47230" stroke-width="2"/>
+    <text x="535" y="80" text-anchor="middle" font-size="17" font-weight="700">ENVIRONMENT</text>
+    <text x="535" y="102" text-anchor="middle" font-size="12" fill="#666">the table and the game rules</text>
+    <path d="M190 62 C 300 10, 340 10, 450 62" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="320" y="26" text-anchor="middle" font-size="13" font-weight="600">ACTION: "discard the 9-bamboo"</text>
+    <path d="M450 110 C 340 162, 300 162, 190 110" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="320" y="160" text-anchor="middle" font-size="13" font-weight="600">STATE + REWARD: "new tiles on the table, +0 points"</text>
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs>
+  </svg>
+  <p class="muted" style="text-align:center">Repeat this loop thousands of times, and the player's habits improve.</p>
+
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li>The big idea: learning by playing</li>
+    <li>Why we practise on small games first</li>
+    <li>Exercise 1: who deserves the credit?</li>
+    <li>Exercise 2: learning habits (REINFORCE)</li>
+    <li>Exercise 3: putting a price on every move (DQN)</li>
+    <li>What all of this means for Mahjong</li>
+    <li>Glossary</li>
+    <li>Check yourself</li>
+  </ol>
+</section>
+
+<!-- ============================== 1. BIG IDEA ============================== -->
+<section class="page">
+  <div class="kicker">Part 1</div>
+  <h2>The big idea: learning by playing</h2>
+  <p>Think about how a person learns Mahjong. Nobody hands them a rule for every situation. They play
+  hands, win some, lose some, and slowly notice which choices tend to work. <b>Reinforcement learning
+  (RL)</b> is exactly that, done by a computer: <b>try moves, see how things turn out, do more of what
+  worked.</b></p>
+
+  <h3>The six words you need</h3>
+  <table>
+    <tr><th style="width:18%">Word</th><th style="width:42%">Plain meaning</th><th>In Mahjong</th></tr>
+    <tr><td><b>Agent</b></td><td>The player we are training</td><td>Our computer Mahjong player</td></tr>
+    <tr><td><b>Environment</b></td><td>The game it plays in</td><td>The table, the wall, the other three players</td></tr>
+    <tr><td><b>State</b></td><td>What the agent can see right now</td><td>Your hand, everyone's discards, the melds on the table</td></tr>
+    <tr><td><b>Action</b></td><td>One choice it can make</td><td>Discard a tile, pung, chow, declare a win</td></tr>
+    <tr><td><b>Reward</b></td><td>Points the game gives back</td><td>+8 for winning, −8 for paying out, 0 for most discards</td></tr>
+    <tr><td><b>Episode</b></td><td>One full game</td><td>One hand, from the deal until someone wins or the wall runs out</td></tr>
+  </table>
+
+  <h3>The three questions everything comes back to</h3>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="card"><h4>1. Credit</h4>The win came at the end. Which of my 20 discards deserve the
+    credit? <span class="muted">→ Exercise 1</span></div>
+    <div class="card"><h4>2. Learning</h4>Given that credit, how do I actually change my habits?
+    <span class="muted">→ Exercise 2</span></div>
+    <div class="card"><h4>3. Stability</h4>How do I keep learning from going off the rails?
+    <span class="muted">→ Exercise 3</span></div>
+  </div>
+
+  <h3>The hard part: rewards come late, and luck is loud</h3>
+  <div class="mj"><b>Mahjong example.</b> You discard <span class="tile">🀄</span> early, play well for
+  15 more turns, then win +8. Was the <span class="tile">🀄</span> discard good? Maybe. Or maybe you
+  won <i>despite</i> it, because a lucky tile came off the wall. A computer has to work this out from
+  nothing but the final score, over thousands of hands.</div>
+  <p>Everything in the three exercises is a tool for this problem: spreading the credit fairly
+  (Exercise 1), turning credit into better habits (Exercise 2), and doing it without the learning
+  spiralling out of control (Exercise 3).</p>
+</section>
+
+<!-- ============================== 2. WHY SMALL GAMES ============================== -->
+<section class="page">
+  <div class="kicker">Part 2</div>
+  <h2>Why we practise on small games first</h2>
+  <p>Mahjong is a bad first problem, for one reason: <b>in RL, bugs are silent.</b> A broken program
+  doesn't crash. It just learns slowly, and in a game as luck-heavy as Mahjong, "learning slowly"
+  looks exactly like "Mahjong is hard". You can't tell a bug from bad luck.</p>
+  <p>So we first test our learning recipes on tiny games where we already know what success looks
+  like. If the recipe can't solve a toy, it won't solve Mahjong.</p>
+
+  <h3>The practice game: CartPole</h3>
+  <svg viewBox="0 0 640 190" width="100%" role="img" aria-label="CartPole: a cart on a track with a pole balanced on a hinge">
+    <line x1="40" y1="150" x2="600" y2="150" stroke="#999" stroke-width="3"/>
+    <rect x="270" y="120" width="100" height="30" rx="6" fill="#257de0"/>
+    <circle cx="290" cy="155" r="8" fill="#191919"/><circle cx="350" cy="155" r="8" fill="#191919"/>
+    <line x1="320" y1="120" x2="350" y2="25" stroke="#f47230" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="320" cy="120" r="5" fill="#191919"/>
+    <path d="M250 135 L200 135" stroke="#191919" stroke-width="2.5" marker-end="url(#ah2)"/>
+    <path d="M390 135 L440 135" stroke="#191919" stroke-width="2.5" marker-end="url(#ah2)"/>
+    <text x="150" y="128" text-anchor="middle" font-size="13" font-weight="600">push left</text>
+    <text x="490" y="128" text-anchor="middle" font-size="13" font-weight="600">push right</text>
+    <text x="420" y="45" font-size="12" fill="#666">pole leaning: it will fall</text>
+    <text x="420" y="61" font-size="12" fill="#666">unless the cart moves under it</text>
+    <text x="320" y="182" text-anchor="middle" font-size="12" fill="#666">+1 point for every step the pole stays up · max 500 steps</text>
+    <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs>
+  </svg>
+  <table>
+    <tr><th>The agent sees (state)</th><th>The agent can do (actions)</th><th>Reward</th><th>"Solved" means</th></tr>
+    <tr><td>4 numbers: cart position, cart speed, pole tilt, how fast the pole is falling</td>
+        <td>Push left, or push right</td><td>+1 per step the pole stays up</td>
+        <td>Average of the last 100 games ≥ 475 (out of 500)</td></tr>
+  </table>
+  <div class="key"><b>Why not just write a rule?</b> "Pole leans right → push right" would work.
+  But we're not trying to beat CartPole. We're checking that the <b>learning recipe</b> works, so
+  that we can trust it on Mahjong, where nobody can write the rules.</div>
+
+  <h3>How we run experiments</h3>
+  <div class="grid2">
+    <div class="card"><h4>Three seeds, not one</h4>A <b>seed</b> fixes the luck of a training run,
+    like the order the wall is shuffled in. One lucky run proves nothing, so every recipe is trained
+    3 times with different luck.</div>
+    <div class="card"><h4>Change one thing at a time</h4>To find out what a part is for, take
+    <i>only</i> that part away and see what breaks (an <b>ablation</b>). Change two things at once and
+    you can't tell which one mattered.</div>
+  </div>
+</section>
+
+<!-- ============================== 3. EXERCISE 1 ============================== -->
+<section class="page">
+  <div class="kicker">Part 3 · Exercise 1</div>
+  <h2>Who deserves the credit?</h2>
+  <p class="big-q"><b>Question:</b> the win paid +8 at the end of the hand. How much credit should
+  each earlier move get?</p>
+
+  <h3>Idea 1: the return, everything that came after</h3>
+  <p>Give each move credit for <b>all the points that came after it</b>. This total is called the
+  <b>return</b>.</p>
+  <h3>Idea 2: the discount (γ, "gamma"): the future counts a bit less</h3>
+  <p>A move right before the win clearly helped. A move 20 turns earlier helped less directly. So each
+  step back, the credit is multiplied by a number a bit less than 1, called <b>γ</b>.</p>
+
+  <svg viewBox="0 0 640 150" width="100%" role="img" aria-label="Rewards 0, 0, 10 with gamma 0.5 give returns 2.5, 5, 10, computed backwards">
+    <g font-size="13" text-anchor="middle">
+      <text x="60" y="40" font-weight="600" text-anchor="start">move</text>
+      <text x="60" y="80" font-weight="600" text-anchor="start">reward</text>
+      <text x="60" y="122" font-weight="600" text-anchor="start">credit</text>
+      <rect x="170" y="20" width="110" height="30" rx="6" fill="#eef5fd"/><text x="225" y="40">1st discard</text>
+      <rect x="320" y="20" width="110" height="30" rx="6" fill="#eef5fd"/><text x="375" y="40">2nd discard</text>
+      <rect x="470" y="20" width="110" height="30" rx="6" fill="#eef5fd"/><text x="525" y="40">winning tile</text>
+      <text x="225" y="80">0</text><text x="375" y="80">0</text><text x="525" y="80" font-weight="700">10</text>
+      <text x="225" y="122" font-weight="700" fill="#257de0">2.5</text>
+      <text x="375" y="122" font-weight="700" fill="#257de0">5</text>
+      <text x="525" y="122" font-weight="700" fill="#257de0">10</text>
+      <path d="M495 117 L405 117" stroke="#f47230" stroke-width="2" marker-end="url(#ah3)"/>
+      <path d="M345 117 L255 117" stroke="#f47230" stroke-width="2" marker-end="url(#ah3)"/>
+      <text x="450" y="142" fill="#b44a12">× 0.5</text><text x="300" y="142" fill="#b44a12">× 0.5</text>
+    </g>
+    <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#f47230"/></marker></defs>
+  </svg>
+  <p>Notice it's worked out <b>backwards</b>, from the end of the hand: each move's credit is
+  <i>its own reward + γ × the next move's credit</i>.</p>
+  <div class="mj"><b>For Mahjong:</b> a hand takes 20+ turns, so γ must be close to 1 (about 0.99).
+  With γ = 0.5, the first discard would get almost nothing from the win: 8 × 0.5<sup>20</sup> is
+  0.000008.</div>
+
+  <h3>Idea 3: the done flag, the final whistle</h3>
+  <p>When a hand ends, credit must <b>not</b> leak backwards from the next hand.</p>
+  <div class="grid2">
+    <div class="card"><h4 class="no">Without the whistle</h4>Hand 1 ends: you deal in, −8.
+    Hand 2: you win +8. The win leaks back into hand 1, and the deal-in scores about 0. The agent
+    learns that dealing in is fine. Nothing crashes; it's a <b>silent bug</b>.</div>
+    <div class="card"><h4 class="ok">With the whistle</h4>Credit stops at the end of each hand.
+    The deal-in is judged on hand 1 alone: −8.</div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 3 · Exercise 1 (continued)</div>
+  <h2>Fair credit: value, surprise and GAE</h2>
+
+  <h3>The problem with the return alone</h3>
+  <p>The return praises <b>every</b> move in a winning hand, including the bad discards. Luck gets
+  mistaken for skill. This is the <b>credit-assignment problem</b>.</p>
+
+  <h3>Idea 4: value, "what did we expect?"</h3>
+  <p>Add a second guesser, a <b>value</b>: "from this position, how many points do I usually end up
+  with?" A ready hand (one tile from winning) has a high value; a scattered mess has a low one.</p>
+
+  <h3>Idea 5: surprise (δ, "delta")</h3>
+  <div class="flow">
+    <div class="step">what this move gave<small>reward + value of the new position</small></div>
+    <div class="arrow">−</div>
+    <div class="step">what we expected<small>value of the old position</small></div>
+    <div class="arrow">=</div>
+    <div class="step" style="border-color:#f47230">surprise<small>the part that was really new</small></div>
+  </div>
+  <div class="mj"><b>Mahjong example.</b> A friend looking at your ready hand says "you'll probably
+  win about 6". You win 8. Only <b>2</b> of those points were a surprise. The other 6 were already
+  "in the hand", so the final tile doesn't deserve them.</div>
+
+  <h3>Idea 6: the advantage and GAE, "better or worse than expected?"</h3>
+  <p>The <b>advantage</b> of a move adds up its own surprise and the surprises that came after it,
+  shrinking the later ones. How fast they shrink is a dial called <b>λ (lambda)</b>. This recipe is
+  called <b>GAE</b>, Generalised Advantage Estimation.</p>
+  <svg viewBox="0 0 640 110" width="100%" role="img" aria-label="The lambda dial: 0 trusts the guess, 1 trusts what really happened, 0.95 is the usual balance">
+    <line x1="80" y1="50" x2="560" y2="50" stroke="#d9d9d9" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="80" cy="50" r="9" fill="#257de0"/><circle cx="560" cy="50" r="9" fill="#f47230"/>
+    <circle cx="536" cy="50" r="11" fill="#fff" stroke="#191919" stroke-width="3"/>
+    <text x="80" y="25" text-anchor="middle" font-size="13" font-weight="700">λ = 0</text>
+    <text x="560" y="25" text-anchor="middle" font-size="13" font-weight="700">λ = 1</text>
+    <text x="522" y="25" text-anchor="end" font-size="13" font-weight="700">usual ≈ 0.95</text>
+    <text x="70" y="80" font-size="12">trust the guess fully</text>
+    <text x="70" y="96" font-size="12" fill="#666">steady, but only as good as the guess</text>
+    <text x="570" y="80" text-anchor="end" font-size="12">trust what really happened</text>
+    <text x="570" y="96" text-anchor="end" font-size="12" fill="#666">honest, but luck creeps back in</text>
+    
+  </svg>
+
+  <h3>Idea 7: normalise, "same volume every time"</h3>
+  <p>Some hands produce big advantages, others tiny ones. Before learning, they are rescaled to
+  average 0 with a spread of 1, so every batch is graded on the same scale.</p>
+
+  <div class="key"><b>Exercise 1 in one sentence:</b> credit = "better or worse than expected",
+  worked out backwards, with the future discounted and the final whistle respected. All 6 tests
+  passed. <span class="muted">A common mix-up: discounting makes moves <i>far from</i> the
+  reward worth less, not the last moves.</span></div>
+</section>
+
+<!-- ============================== 4. EXERCISE 2 ============================== -->
+<section class="page">
+  <div class="kicker">Part 4 · Exercise 2</div>
+  <h2>Learning habits: REINFORCE</h2>
+  <p class="big-q"><b>Question:</b> can a program learn to balance CartPole from nothing but
+  "+1 per step", with no rules given?</p>
+
+  <h3>The policy: habits as dice</h3>
+  <p>The agent's habits are called its <b>policy</b>. For each situation it gives <b>odds</b> for each
+  move, then <b>rolls the dice</b>:</p>
+  <div class="flow">
+    <div class="step">4 numbers in<small>tilt, speed, …</small></div><div class="arrow">→</div>
+    <div class="step">neural network<small>4,610 knobs</small></div><div class="arrow">→</div>
+    <div class="step">left 20% · right 80%<small>the odds</small></div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">🎲 roll<small>usually right, sometimes left</small></div>
+  </div>
+  <p><b>Knobs</b> (weights) are the numbers inside the network. They start random, so a new agent
+  plays randomly. Learning means nudging every knob a tiny bit after each game. Rolling the dice
+  instead of always taking the favourite is <b>exploration</b>: without it the agent never finds out
+  whether the other move was better.</p>
+
+  <h3>The recipe (REINFORCE)</h3>
+  <div class="key">After each game, make the moves you made <b>more likely</b> if things went
+  <b>better than usual</b>, and <b>less likely</b> if they went <b>worse than usual</b>.</div>
+  <p>"Usual" comes from a second network, the <b>value</b> or <b>baseline</b>, which guesses how
+  long the pole usually lasts from here. That's the advantage from Exercise 1, at work.</p>
+
+  <h3>The fair test: three versions, one change each</h3>
+  <table>
+    <tr><th>Version</th><th>What it learns from</th></tr>
+    <tr><td><b style="color:#257de0">baseline</b></td><td>return − value ("better or worse than usual?")</td></tr>
+    <tr><td><b style="color:#b44a12">scale</b></td><td>return ÷ its spread: no baseline, same step size</td></tr>
+    <tr><td><b style="color:#007a62">raw</b></td><td>the return as it is (the textbook version)</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 4 · Exercise 2 (continued)</div>
+  <h2>Result: only the baseline works</h2>
+
+  <svg viewBox="0 0 640 308" width="100%" role="img" aria-label="Bar chart of final average score per run: baseline runs all solved at 475 or more; scale runs stuck near 9; raw runs near 14, 9 and 9, below random play at 22">
+    <!-- axes: y(v) = 230 - 0.4 v -->
+    <g font-size="11" fill="#666">
+      <line x1="70" y1="230" x2="620" y2="230" stroke="#999"/>
+      <text x="62" y="234" text-anchor="end">0</text>
+      <text x="62" y="154" text-anchor="end">200</text><line x1="70" y1="150" x2="620" y2="150" stroke="#eee"/>
+      <text x="62" y="74" text-anchor="end">400</text><line x1="70" y1="70" x2="620" y2="70" stroke="#eee"/>
+    </g>
+    <line x1="70" y1="40" x2="620" y2="40" stroke="#191919" stroke-dasharray="5 4"/>
+    <text x="620" y="33" text-anchor="end" font-size="11.5" font-weight="600">target 475 ("solved")</text>
+    <line x1="70" y1="221.2" x2="620" y2="221.2" stroke="#191919" stroke-dasharray="2 3"/>
+    <text x="620" y="215" text-anchor="end" font-size="11.5">random play ≈ 22</text>
+    <!-- baseline -->
+    <rect x="100" y="40" width="40" height="190" rx="4" fill="#257de0"/>
+    <rect x="144" y="40" width="40" height="190" rx="4" fill="#257de0"/>
+    <rect x="188" y="40" width="40" height="190" rx="4" fill="#257de0"/>
+    <g font-size="10.5" text-anchor="middle" fill="#fff" font-weight="700">
+      <text x="120" y="60">game</text><text x="120" y="73">272</text>
+      <text x="164" y="60">game</text><text x="164" y="73">378</text>
+      <text x="208" y="60">game</text><text x="208" y="73">426</text>
+    </g>
+    <!-- scale -->
+    <rect x="290" y="226.4" width="40" height="3.6" rx="1" fill="#f47230"/>
+    <rect x="334" y="226.4" width="40" height="3.6" rx="1" fill="#f47230"/>
+    <rect x="378" y="226.4" width="40" height="3.6" rx="1" fill="#f47230"/>
+    <!-- raw -->
+    <rect x="480" y="224.4" width="40" height="5.6" rx="1" fill="#00b894"/>
+    <rect x="524" y="226.4" width="40" height="3.6" rx="1" fill="#00b894"/>
+    <rect x="568" y="226.4" width="40" height="3.6" rx="1" fill="#00b894"/>
+    <g font-size="11" text-anchor="middle">
+      <text x="310" y="200">9</text><text x="354" y="200">9</text><text x="398" y="200">9</text>
+      <text x="500" y="200">14</text><text x="544" y="200">9</text><text x="588" y="200">9</text>
+    </g>
+    <g font-size="12.5" text-anchor="middle" font-weight="700">
+      <text x="164" y="252">baseline</text><text x="354" y="252">scale</text><text x="544" y="252">raw</text>
+    </g>
+    <g font-size="11" text-anchor="middle" fill="#666">
+      <text x="164" y="268">all 3 seeds solved</text><text x="354" y="268">stuck, all 3 seeds</text><text x="544" y="268">stuck (seed 0 hit 460,</text><text x="544" y="282">then crashed)</text>
+    </g>
+    <text x="70" y="302" font-size="10.5" fill="#666">Average of the last 100 games per run (3 seeds each). Baseline bars show the game number where it solved.</text>
+  </svg>
+
+  <h3>Why the others got stuck: the snowball</h3>
+  <p>In CartPole every return is positive, so without a baseline <b>every move gets "do more"</b>.</p>
+  <div class="flow">
+    <div class="step">"right" happens to be picked a bit more</div><div class="arrow">→</div>
+    <div class="step">gets praised more often</div><div class="arrow">→</div>
+    <div class="step">becomes even likelier</div><div class="arrow">→</div>
+    <div class="step" style="border-color:#dc3c3d">always pushes right<small>pole falls in ~9 steps</small></div>
+  </div>
+  <p>Once the dice never roll "left", the agent can never discover that left was sometimes right. It
+  ended <b>worse than random</b> (about 22), and more games didn't help. Only the baseline gives a
+  move a <b>minus sign</b>, "that was worse than usual", which is the only way the agent ever hears
+  "that was bad".</p>
+
+  <div class="mj"><b>For Mahjong:</b> luck is huge, so this matters even more. "A hand like this
+  usually scores −2, and we got +8" separates good play from a lucky deal. Without a baseline, a bad
+  discard inside a lucky win gets praised.</div>
+
+  <h3>Two code habits worth knowing</h3>
+  <div class="grid2">
+    <div class="card"><h4>zero_grad: wipe old pushes</h4>Each learning step works out a "push" for
+    every knob. Without wiping, game 5 gets pushed by games 1–5 all over again, like re-adding every
+    earlier pinch of salt each time you taste the soup.</div>
+    <div class="card"><h4>detach: don't let the player bend the coach</h4>The value's guess is used
+    inside the advantage, but the policy's learning must not change the value network. Otherwise it
+    would nudge the guess towards whatever makes its own grade look good.</div>
+  </div>
+</section>
+
+<!-- ============================== 5. EXERCISE 3 ============================== -->
+<section class="page">
+  <div class="kicker">Part 5 · Exercise 3</div>
+  <h2>Putting a price on every move: DQN</h2>
+  <p class="big-q"><b>Question:</b> instead of learning habits, can the agent learn a <b>price</b>
+  for each move, and then just pick the most valuable one?</p>
+
+  <div class="grid2">
+    <div class="card"><h4>Exercise 2: habits</h4>"In spots like this I usually discard the loose
+    tile." <span class="muted">The policy gives odds.</span></div>
+    <div class="card"><h4>Exercise 3: prices</h4>"Discarding <span class="tile">🀙</span> here is worth
+    about +3; discarding <span class="tile">🀄</span> is worth about +1." <span class="muted">A
+    <b>Q-value</b> for each move. Play the highest.</span></div>
+  </div>
+
+  <h3>How it learns prices: the answer key</h3>
+  <div class="flow">
+    <div class="step">price of this move</div><div class="arrow">≈</div>
+    <div class="step">points I got now</div><div class="arrow">+</div>
+    <div class="step">0.99 × best price next turn</div>
+  </div>
+  <p>A good Mahjong player does this in their head: "taking this pung is worth about as much as the
+  hand it leaves me." If the hand is over, there is no next turn, so the price is just what you got.
+  This guess-based answer key is the <b>TD target</b>. Notice that it uses the agent's <b>own
+  guesses</b>. That's called <b>bootstrapping</b>, and it's the source of every danger below.</p>
+
+  <h3>Trick 1: the frozen answer key (target network)</h3>
+  <div class="grid2">
+    <div class="card"><h4 class="no">Without it</h4>The answer key is written by the same brain that's
+    learning, so every lesson moves the key too. It's like marking your own homework with an answer
+    sheet you keep rewriting: your marks inflate.</div>
+    <div class="card"><h4 class="ok">With it</h4>A frozen copy writes the answer key and is only
+    updated every 500 steps. The target stands still long enough to aim at.</div>
+  </div>
+
+  <h3>Trick 2: the notebook (replay buffer)</h3>
+  <p>Write down old moves and study a random handful each step, instead of only the latest ones.
+  The idea is that mixing old and new moves stops the agent obsessing over its last few seconds.</p>
+
+  <h3>Trick 3: Double DQN, curing over-optimism</h3>
+  <p>Picking the best of several noisy guesses always overrates your options, like always believing the
+  tile you need is still in the wall. Double DQN has one brain <b>pick</b> the move and the other
+  <b>price</b> it, which removes the bias.</p>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 5 · Exercise 3 (continued)</div>
+  <h2>Results: what each trick was really for</h2>
+
+  <h3>Taking each trick away (3 seeds each)</h3>
+  <table class="num">
+    <tr><th>Version</th><th>seed 0</th><th>seed 1</th><th>seed 2</th><th>Solved</th></tr>
+    <tr><td><b>full</b> (both tricks)</td><td>413</td><td class="ok">solved</td><td class="ok">solved</td><td>2 of 3</td></tr>
+    <tr><td><b>no notebook</b> (latest 64 moves only)</td><td class="ok">solved</td><td class="ok">solved</td><td class="ok">solved</td><td><b>3 of 3</b></td></tr>
+    <tr><td><b>no frozen key</b></td><td>130</td><td>368</td><td>303</td><td class="no">0 of 3</td></tr>
+  </table>
+
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Highest average price per version: full 102.9, no notebook 104.6, no frozen key 151.9; the maximum possible is 100">
+    <!-- y(v) = 210 - 1.15 v -->
+    <g font-size="11" fill="#666">
+      <line x1="70" y1="210" x2="620" y2="210" stroke="#999"/>
+      <text x="62" y="214" text-anchor="end">0</text>
+      <text x="62" y="156.5" text-anchor="end">50</text><line x1="70" y1="152.5" x2="620" y2="152.5" stroke="#eee"/>
+      <text x="62" y="41.5" text-anchor="end">150</text><line x1="70" y1="37.5" x2="620" y2="37.5" stroke="#eee"/>
+    </g>
+    <line x1="70" y1="95" x2="620" y2="95" stroke="#dc3c3d" stroke-width="2" stroke-dasharray="6 4"/>
+        <rect x="120" y="91.7" width="90" height="118.3" rx="4" fill="#257de0"/>
+    <rect x="290" y="89.7" width="90" height="120.3" rx="4" fill="#257de0"/>
+    <rect x="460" y="35.3" width="90" height="174.7" rx="4" fill="#f47230"/>
+    <g font-size="12" text-anchor="middle" font-weight="700">
+      <text x="165" y="120" fill="#fff">102.9</text><text x="335" y="118" fill="#fff">104.6</text><text x="505" y="60" fill="#fff">151.9</text>
+      <text x="165" y="228">full</text><text x="335" y="228">no notebook</text><text x="505" y="228">no frozen key</text>
+    </g>
+    <text x="505" y="244" text-anchor="middle" font-size="11" fill="#666">prices ran away</text>
+    <text x="70" y="20" font-size="11" fill="#666">Highest average price (mean Q) seen during training. Red dashed line: 100, the most any position can be worth.</text>
+  </svg>
+
+  <div class="grid2">
+    <div class="card"><h4>The frozen key: essential</h4>Without it, prices hit <b>152</b>, but no CartPole
+    position can be worth more than 100 (1 + 0.99 + 0.99² + … = 100). That's like believing every
+    hand is a maximum-points hand. 0 of 3 solved.</div>
+    <div class="card"><h4>The notebook: a surprise</h4>Removing it <b>helped</b> (3 of 3). Fresher moves
+    did better every time: 300k-move notebook 1/3, 50k notebook 2/3, latest 64 moves 3/3. Our best
+    guess: old moves came from a worse, earlier player. Studying hands from when you were a beginner
+    teaches the wrong lessons. <span class="muted">A guess from 3 seeds, not proven.</span></div>
+  </div>
+
+  <h3>The real problem: collapse</h3>
+  <p>Runs got close to 475 and then forgot what they had learned (469 → 251, 473 → 337), like a player
+  who peaks and then picks up a bad habit. Double DQN fixed the inflated prices (1 of 3 solved) but
+  not the collapse. Over six rounds of changes, the best was <b>2 of 3 seeds</b>. The target was not
+  met, and that was recorded honestly (ADR 0008).</p>
+
+  <div class="key"><b>Luck in the results themselves:</b> which seeds succeed is close to a coin toss.
+  3 seeds can't tell "works 2/3 of the time" from "works 1/3 of the time". That needs more seeds
+  and <b>confidence intervals</b>, which is why a result only goes in the README with one.</div>
+</section>
+
+<!-- ============================== 6. MAHJONG ============================== -->
+<section class="page">
+  <div class="kicker">Part 6</div>
+  <h2>What all of this means for Mahjong</h2>
+
+  <table>
+    <tr><th style="width:22%">Lesson</th><th style="width:36%">Where we learned it</th><th>What it means for our Mahjong player</th></tr>
+    <tr><td><b>Discount close to 1</b></td><td>Ex 1: γ = 0.5 starves early moves</td><td>Hands last 20+ turns; early discards must still get credit for the win (γ ≈ 0.99).</td></tr>
+    <tr><td><b>Respect the final whistle</b></td><td>Ex 1: the −8 / +8 leak</td><td>Credit must never leak between hands, or dealing in looks harmless.</td></tr>
+    <tr><td><b>Judge against expectations</b></td><td>Ex 1 and 2: the baseline is what made learning work</td><td>"This hand usually scores −2; we got +8": skill, separated from a lucky deal.</td></tr>
+    <tr><td><b>Keep exploring</b></td><td>Ex 2: the snowball to "always push right"</td><td>A player who never tries other discards can't find out they're better.</td></tr>
+    <tr><td><b>Don't chase a moving target</b></td><td>Ex 3: prices ran away to 152</td><td>Learning from your own guesses needs something held still.</td></tr>
+    <tr><td><b>Stale experience misleads</b></td><td>Ex 3: fresher moves did better</td><td>Opponents and our own play keep changing; last month's hands go stale.</td></tr>
+    <tr><td><b>Big swings wreck progress</b></td><td>Ex 2 raw run and Ex 3 collapses</td><td>One lucky hand mustn't rewrite the whole style.</td></tr>
+    <tr><td><b>Many seeds, honest error bars</b></td><td>Ex 3: 2/3 vs 1/3 is a coin toss</td><td>Mahjong is far luckier: claims need thousands of hands and confidence intervals.</td></tr>
+  </table>
+
+  <h3>Why DQN is the wrong tool for Mahjong</h3>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="card"><h4>Four changing players</h4>Opponents keep adapting, so learned prices go
+    stale (the game is <b>non-stationary</b>).</div>
+    <div class="card"><h4>Hidden tiles</h4>You can't see other hands, so the same visible table can
+    be worth very different amounts.</div>
+    <div class="card"><h4>Huge luck</h4>Prices learned from single noisy hands are unreliable.</div>
+  </div>
+  <p>So the Mahjong player will use <b>PPO</b> (Exercise 4): back to habits, like Exercise 2, with a
+  value "coach" for fair grades, plus a limit on how much any habit can change per study session.
+  That limit is the cure for the collapses seen in Exercises 2 and 3.</p>
+
+  <h3>The road so far</h3>
+  <div class="flow">
+    <div class="step">Ex 1<small>fair credit</small></div><div class="arrow">→</div>
+    <div class="step">Ex 2<small>habits + baseline</small></div><div class="arrow">→</div>
+    <div class="step">Ex 3<small>prices + stability</small></div><div class="arrow">→</div>
+    <div class="step">Ex 4<small>PPO</small></div><div class="arrow">→</div>
+    <div class="step">Ex 5<small>illegal-move masking</small></div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">Mahjong <span class="tile">🀄</span></div>
+  </div>
+</section>
+
+<!-- ============================== 7. GLOSSARY ============================== -->
+<section class="page">
+  <div class="kicker">Part 7</div>
+  <h2>Glossary</h2>
+  <table class="compact">
+    <tr><th style="width:21%">Term</th><th>Plain meaning, with a Mahjong example where it helps</th></tr>
+    <tr><td><b>Advantage</b></td><td>Better or worse than expected: what happened − what the value guessed.</td></tr>
+    <tr><td><b>Agent</b></td><td>The player being trained.</td></tr>
+    <tr><td><b>Ablation</b></td><td>Removing one part to see what it was for.</td></tr>
+    <tr><td><b>Baseline</b></td><td>The "usual" score that results are compared against (Ex 2).</td></tr>
+    <tr><td><b>Bootstrapping</b></td><td>Using your own guess as part of the answer ("the rest of this hand is worth about +4").</td></tr>
+    <tr><td><b>Confidence interval</b></td><td>A range that probably contains the true answer: "wins 55% ± 3%", not "won 4 of 7 tonight".</td></tr>
+    <tr><td><b>Credit assignment</b></td><td>Working out which moves deserve credit for a result that came later.</td></tr>
+    <tr><td><b>Deadly triad</b></td><td>Bootstrapping + learning from old moves + a neural network: together they can spiral out of control.</td></tr>
+    <tr><td><b>Discount (γ)</b></td><td>How much the future counts. Each step back, credit × γ.</td></tr>
+    <tr><td><b>Done flag</b></td><td>The final whistle: credit doesn't cross into the next hand.</td></tr>
+    <tr><td><b>DQN</b></td><td>Deep Q-Network: learn a price for every move, play the highest (Ex 3).</td></tr>
+    <tr><td><b>Double DQN</b></td><td>One brain picks, the other prices: removes over-optimism.</td></tr>
+    <tr><td><b>Environment</b></td><td>The game: table, wall, rules, other players.</td></tr>
+    <tr><td><b>Episode</b></td><td>One full game (one hand).</td></tr>
+    <tr><td><b>ε-greedy</b></td><td>With small chance ε, try a random move; otherwise play the best-priced one.</td></tr>
+    <tr><td><b>Exploration</b></td><td>Trying moves that aren't your favourite, to learn whether they're better.</td></tr>
+    <tr><td><b>GAE (λ)</b></td><td>Adds up surprises, shrinking later ones; λ dials between "trust the guess" and "trust what happened".</td></tr>
+    <tr><td><b>Gradient / knob push</b></td><td>For each knob, which way to turn it to do better.</td></tr>
+    <tr><td><b>Learning rate</b></td><td>How big each knob turn is. Too big: overreact to one hand. Too small: never change.</td></tr>
+    <tr><td><b>Neural network</b></td><td>A machine with thousands of adjustable knobs that turns numbers in into numbers out.</td></tr>
+    <tr><td><b>Normalise</b></td><td>Rescale to average 0, spread 1: every batch graded on the same scale.</td></tr>
+    <tr><td><b>Policy</b></td><td>The agent's habits: odds for each move in each situation.</td></tr>
+    <tr><td><b>Q-value</b></td><td>The price of a move: points expected if I make it and play well afterwards.</td></tr>
+    <tr><td><b>REINFORCE</b></td><td>Make moves likelier when things went better than usual (Ex 2).</td></tr>
+    <tr><td><b>Replay buffer</b></td><td>A notebook of old moves, studied at random.</td></tr>
+    <tr><td><b>Return</b></td><td>All the (discounted) points that came after a move.</td></tr>
+    <tr><td><b>Reward</b></td><td>Points the game gives after an action.</td></tr>
+    <tr><td><b>Seed</b></td><td>Fixes the luck of a run, like the order of the wall shuffle.</td></tr>
+    <tr><td><b>State</b></td><td>What the agent can see: hand, discards, melds.</td></tr>
+    <tr><td><b>Surprise (TD error, δ)</b></td><td>What one move gave, minus what was expected.</td></tr>
+    <tr><td><b>Target network</b></td><td>A frozen copy that writes the answer key, so it doesn't move with every lesson.</td></tr>
+    <tr><td><b>TD target</b></td><td>The answer key: reward now + γ × best price next turn.</td></tr>
+    <tr><td><b>Value</b></td><td>Points expected from a position, given how you play.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 8. SELF CHECK ============================== -->
+<section class="page">
+  <div class="kicker">Part 8</div>
+  <h2>Check yourself</h2>
+  <p>Try each one before reading the answer.</p>
+
+  <div class="box"><b>1.</b> Rewards are [0, 0, 10] and γ = 0.5. What credit does each move get?<br>
+  <span class="muted">Answer: [2.5, 5, 10], worked out backwards from the end.</span></div>
+
+  <div class="box"><b>2.</b> You forget the done flag. Hand 1 ends with a −8 deal-in, and hand 2 is a +8
+  win. What does the agent learn?<br>
+  <span class="muted">Answer: the win leaks back, so the deal-in looks roughly free. The agent learns
+  dealing in is fine, and nothing crashes.</span></div>
+
+  <div class="box"><b>3.</b> A friend says your ready hand will win about 6. You win 8. How much of that was
+  surprise?<br><span class="muted">Answer: 2. The other 6 were already "in the hand".</span></div>
+
+  <div class="box"><b>4.</b> Why did the CartPole agents without a baseline get stuck at ~9 steps, worse than
+  random?<br><span class="muted">Answer: every return was positive, so every move got "do more". One
+  direction snowballed until the agent always pushed that way and never explored the other.</span></div>
+
+  <div class="box"><b>5.</b> Why does DQN need a frozen answer key when REINFORCE didn't?<br>
+  <span class="muted">Answer: REINFORCE learns from real returns, which don't depend on its own guesses.
+  DQN's answer key contains its own guess of the next price, so without freezing it, every lesson
+  moves the key too, and prices run away (152, above the possible 100).</span></div>
+
+  <div class="box"><b>6.</b> Removing the replay buffer helped on CartPole. Name one possible reason.<br>
+  <span class="muted">Answer: old moves came from a worse, earlier player and taught misleading lessons.
+  Fresher data did better at every buffer size. (It's a hypothesis from 3 seeds.)</span></div>
+
+  <div class="box"><b>7.</b> Plain DQN solved 2 of 3 seeds and Double DQN 1 of 3. Is plain DQN better?<br>
+  <span class="muted">Answer: you can't tell. 3 seeds can't separate 2/3 from 1/3; you'd need more
+  seeds and confidence intervals.</span></div>
+
+  <div class="box"><b>8.</b> Give two reasons DQN is the wrong choice for Mahjong.<br>
+  <span class="muted">Answer: any two of: opponents keep changing (prices go stale), hidden tiles
+  (the same visible table has very different worth), and huge luck (single hands give noisy prices).</span></div>
+
+  <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 and
+  2026-12-22), ADRs 0004–0008, and the training runs in <code>runs/</code>. The glossary and
+  Exercise 4 continue in <code>docs/study-guide/study-guide.md</code>.</p>
+</section>
+
+</body>
+</html>
