@@ -161,7 +161,7 @@ Fair ablation on the round-3 settings (LR 2.5e-4, 300k), mean of the last 100 ga
 
 *Journal questions (Claude's draft answers for me to edit)*
 - **What does clip_fraction tell you? What value is healthy?** The share of moves whose chance has already moved more than 20% this session, so the clip has stopped pushing them. Roughly 5–20% is the usual healthy range; near 0 means timid steps, above 30% means the policy is moving too fast.
-- **What does explained_variance near 0 mean about your critic?** The coach's forecasts are no better than always guessing the average score, so the advantages are mostly noise. Every run started there and climbed to 0.9–1.0 within about 250k steps.
+- **What does explained_variance near 0 mean about your critic?** The coach's forecasts are no better than always guessing the average score, so the advantages are mostly noise. Every run started there and reached 0.8–0.9 by about 260k steps and 0.9–1.0 later.
 - **Why must the mask also be applied when recomputing logprobs during the update?** The ratio compares "chance now" with "chance when I played it". If the move was chosen from legal tiles only, the recomputed chance must be out of the same legal tiles. Otherwise the ratio measures the mask's absence, not a real change in style.
 
 **Next:** Exercise 5: PPO with action masking on a PettingZoo game, beating a random opponent > 90%. Also: add Exercise 4 to the study guide, and maybe a one-change experiment with bigger steps (e.g. a higher learning rate) with the clip on.
