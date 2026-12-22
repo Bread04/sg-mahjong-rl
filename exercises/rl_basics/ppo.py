@@ -5,7 +5,7 @@ Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
 Design choices (ADR 0009): separate player (actor) and coach (critic) nets, RL Zoo's tuned
-LunarLander settings, 1M env steps, 3 seeds per mode, solved = last-100 mean >= 200.
+LunarLander settings, up to 2M env steps, 3 seeds per mode, solved = last-100 mean >= 200.
 
 The loop:
   1. PLAY:  16 tables (envs) at once, 1024 moves each, stopping mid-game if the bell rings.
@@ -248,7 +248,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--mode", choices=MODES, default="full")
-    p.add_argument("--steps", type=int, default=1_000_000)
+    p.add_argument("--steps", type=int, default=2_000_000)  # 1M left seed 1 just short (ADR 0009)
     args = p.parse_args()
     train(args.seed, args.mode, args.steps, f"runs/ppo/{args.mode}_seed{args.seed}")
 

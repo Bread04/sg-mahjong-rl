@@ -132,3 +132,36 @@ Fair ablation on the round-3 settings (LR 2.5e-4, 300k), mean of the last 100 ga
 - **Why will DQN be the wrong choice for Mahjong?** There are four players who keep changing how they play, so last week's prices go stale (non-stationary). You can't see the other players' tiles, so the same visible situation can be worth very different amounts. And luck is huge, so prices learned from single noisy hands are unreliable. Policy-gradient methods like PPO cope better with all three.
 
 **Next:** Exercise 4, PPO on LunarLander-v3 (mean return ≥ 200). Before Phase 0 is declared done, decide explicitly what to do about Exercise 3's unmet 3-seed target.
+
+## 2026-12-22: Exercise 4, PPO
+**Question / hypothesis:** Can PPO land LunarLander (mean of the last 100 landings ≥ 200) on 3 seeds? And what does the clip do? My prediction: without the clip, learning jumps around and collapses.
+**What I did:** `exercises/rl_basics/ppo.py` on branch `exercise-4-ppo`. Tests first for the clipped loss (including "the clip stops the push" and "the clip never hides bad news"), the action mask, explained variance and one full update. Exercise 3's unmet target was accepted in ADR 0008; the PPO design is ADR 0009. Settings are RL Zoo's tuned LunarLander block: 16 envs × 1024 steps, piles of 64, 4 passes, γ 0.999, λ 0.98. Modes `full` and `no-clip`, seeds 0, 1 and 2.
+
+| Mode | Budget | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|---|
+| full | 1M | solved (966,656) | 157, still climbing | solved (950,272) |
+| no-clip | 1M | solved (442,368) | 117 (peaked 125) | solved (376,832) |
+| full | 2M | solved (966,656) | solved (1,048,576) | solved (950,272) |
+
+| Mode | highest KL per study session | clip fraction |
+|---|---|---|
+| full | 0.008 | ~4% |
+| no-clip | up to 2.0 | ~45% |
+
+**Result:** Target **met**: `full` with a 2M budget solved 3 of 3. Seeds 0 and 2 solved at exactly the same step in both runs: same seed, same result. Runs are in `runs/ppo/` (2M) and `runs/ppo_1m/` (1M, both modes).
+
+**Summary of what this exercise showed (Claude's summary for me to edit):**
+- PPO has a player (picks moves) and a coach (forecasts "points from here"). Both are knob machines that start random and learn; nobody writes rules for them.
+- The advantage is "better or worse than the coach expected". A bad coach makes it noisy, not wrong, because the coach judges the position, not the move.
+- The clip caps how far any move's chance can move in one study session (±20%), and it's pessimistic: it caps good news but never hides bad news.
+- Removing the clip was **twice as fast** when it worked (377k–442k against 950k–967k), but seed 1 went wild: KL up to 2.0, scores down to −703 (worse than random, about −200), and a later collapse from 125 to −36. With the clip, every curve climbed and none went backwards.
+- Like the replay buffer in Exercise 3, a safety feature cost speed on an easy game. In Mahjong, where luck is bigger, I expect stability to matter more. That's a guess from 3 seeds, not a result.
+- `full` sat at the timid edge of the dashboard (KL ≤ 0.008, clip fraction ~4%), which fits how slowly it learned. Bigger steps with the clip kept on might be the best of both.
+- My GPU was slower than the CPU here (study step 4.8s against 2.9s): tiny brains and small piles mean the trips to the GPU cost more than the work. It will matter for Mahjong's bigger brains.
+
+*Journal questions (Claude's draft answers for me to edit)*
+- **What does clip_fraction tell you? What value is healthy?** The share of moves whose chance has already moved more than 20% this session, so the clip has stopped pushing them. Roughly 5–20% is the usual healthy range; near 0 means timid steps, above 30% means the policy is moving too fast.
+- **What does explained_variance near 0 mean about your critic?** The coach's forecasts are no better than always guessing the average score, so the advantages are mostly noise. Every run started there and climbed to 0.9–1.0 within about 250k steps.
+- **Why must the mask also be applied when recomputing logprobs during the update?** The ratio compares "chance now" with "chance when I played it". If the move was chosen from legal tiles only, the recomputed chance must be out of the same legal tiles. Otherwise the ratio measures the mask's absence, not a real change in style.
+
+**Next:** Exercise 5: PPO with action masking on a PettingZoo game, beating a random opponent > 90%. Also: add Exercise 4 to the study guide, and maybe a one-change experiment with bigger steps (e.g. a higher learning rate) with the clip on.

@@ -42,3 +42,11 @@ clip 0.5, advantages normalised per minibatch. 3 seeds per mode.
   what it does.
 - **Mask now:** about 5 lines plus a test; easiest to understand on a small problem; Exercise 5 and
   Mahjong reuse it.
+
+## Update 2026-12-22: budget raised to 2M steps
+
+At 1M steps, `full` solved seeds 0 and 2 (at 966,656 and 950,272) and seed 1 ended at 157, still
+climbing. One change, the same seeds: a 2M-step budget. Seed 1 solved at 1,048,576 (mean 221.4),
+one batch past the old limit; seeds 0 and 2 solved at exactly the same steps as before, so runs
+are reproducible from the seed. 2M is now the default. The ADR doesn't decide whether the steps
+are too timid (KL ≤ 0.008, clip fraction ~4%); that's for a later one-change experiment.
