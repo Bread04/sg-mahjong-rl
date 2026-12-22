@@ -1,7 +1,8 @@
 # merjong study guide
 
 Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
-[`index.html`](index.html); from Exercise 4 on, the guide lives here (ADR 0010).
+[`index.html`](index.html), and as a printable PDF for beginners in
+[`exercises-1-3.pdf`](exercises-1-3.pdf). From Exercise 4 on, the guide lives here (ADR 0010).
 
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
