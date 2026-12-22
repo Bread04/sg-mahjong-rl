@@ -1,0 +1,489 @@
+# merjong study guide
+
+Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
+[`index.html`](index.html); from Exercise 4 on, the guide lives here (ADR 0010).
+
+- [Part 1: The big picture](#part-1-the-big-picture)
+- [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
+- [Part 3: Exercise 4, PPO](#part-3-exercise-4-ppo)
+- [Part 4: How the exercises build on each other](#part-4-how-the-exercises-build-on-each-other)
+
+---
+
+## Part 1: The big picture
+
+Reinforcement learning (RL) is **learning by playing**. Nobody tells the computer the right move;
+it tries moves, sees how things turn out, and does more of what worked.
+
+```
+            ┌──────────────── ACTION ────────────────┐
+            │       "discard the 9-bamboo"           ▼
+     ┌─────────────┐                          ┌─────────────┐
+     │    AGENT    │                          │ ENVIRONMENT │
+     │ (our player)│                          │ (the table) │
+     └─────────────┘                          └─────────────┘
+            ▲        "new tiles on the table"         │
+            └────────── STATE  +  REWARD ─────────────┘
+                                  "+0 now, +8 if you win later"
+
+     Repeat thousands of times → the player's habits improve.
+```
+
+Everything else in this guide is detail about one of three questions:
+
+```
+   1. CREDIT:    which of my moves deserve the credit for how the hand ended?
+   2. LEARNING:  how do I change my habits, given that credit?
+   3. SAFETY:    how do I change them without wrecking what already works?
+```
+
+---
+
+## Part 2: Glossary
+
+Each term has a plain meaning, a Mahjong example, and where you met it (Ex = exercise).
+
+### 2.1 The basics
+
+| Term | Plain meaning | Mahjong example | Met in |
+|---|---|---|---|
+| **Agent** | The player we're training | Our computer Mahjong player | Ex 2 |
+| **Environment (env)** | The game the agent plays in | The table, the wall, the other three players | Ex 2 |
+| **State / observation** | What the agent can see right now | Your hand, the discards, the melds on the table | Ex 2 |
+| **Action** | One choice the agent can make | Discard 🀄, pung, chow, declare a win | Ex 2 |
+| **Reward** | Points the game hands back after an action | +8 for a win, −8 for paying out | Ex 1 |
+| **Step** | One action and the game's response | One discard | Ex 1 |
+| **Episode** | One full game, start to finish | One hand, until someone wins or the wall runs out | Ex 1 |
+| **Policy** | The agent's habits: a chance for each action, given the state | "In spots like this, discard 🀄 40% of the time" | Ex 2 |
+| **Seed** | The number that fixes the luck of a training run | Which order the wall gets shuffled in | Ex 2 |
+
+### 2.2 Credit: who deserves the points?
+
+**Return**: all the points that came *after* a move, added up. A discard early in the hand gets
+credit for the win at the end.
+
+```
+   move:      discard 🀃     discard 🀇     discard 🀙     WIN
+   reward:        0             0             0          +8
+   return:        8             8             8          +8   (with no discount)
+```
+
+**Discount (γ, "gamma")**: points far in the future count a bit less. With γ = 0.9, a win 3 moves
+away is worth 8 × 0.9 × 0.9 × 0.9 ≈ 5.8 now.
+
+```
+   γ = 0.9:     5.8 ◄── 6.5 ◄── 7.2 ◄── 8      each step back, × 0.9
+   γ = 0.999:   ≈ 8 all the way back            (LunarLander, Ex 4: the bonus comes late)
+```
+
+**Done flag**: the final whistle. After it, no points carry back across into the next game.
+
+**Terminated vs truncated**: two ways a game can end, and they are not the same.
+
+```
+   TERMINATED  the game is really over        someone wins; the lander crashes
+               → nothing more to score
+
+   TRUNCATED   the rules cut it off           the session ends at midnight mid-hand
+               → it still had value!          the lander is still flying at tick 1000
+               → ask the critic for that value (bootstrapping)
+```
+
+**Value**: "how many points do I expect from *here*, given how I play?" One number per position.
+A ready hand has high value; a scattered mess has low value.
+
+**Advantage**: did a move turn out better or worse than expected?
+
+```
+   ADVANTAGE  =  what actually happened  −  what the critic expected
+
+   expected +10, got +16   →  +6  "better than expected: do it more"
+   expected +10, got  +2   →  −8  "worse than expected: do it less"
+```
+
+**TD error (δ, "delta")**: a one-step surprise. *Reward now + value of where I landed − value of
+where I was.*
+
+**GAE (λ, "lambda")**: adds up the surprises of later steps, shrinking them as they get further
+away. λ is a dial:
+
+```
+   λ = 0     trust the critic: only the one-step surprise
+   λ = 1     trust what really happened: the full return − value
+   λ = 0.98  mostly what happened, softened a little by the critic (Ex 4)
+```
+
+**Normalise**: rescale the advantages to average 0 with a spread of 1, so every batch is graded on
+the same scale ("same volume every time").
+
+### 2.3 Learning: how the habits change
+
+**Neural network**: a machine that turns numbers in into numbers out, using thousands of adjustable
+knobs.
+
+```
+   8 numbers in  ──►  [ ⚙️⚙️⚙️⚙️⚙️ ~4,000 knobs ⚙️⚙️⚙️⚙️⚙️ ]  ──►  4 chances out
+   (height, speed, tilt, ...)                              (one per button)
+```
+
+| Term | Plain meaning | Mahjong example |
+|---|---|---|
+| **Weights / parameters** | The knobs. They start random. | A beginner's random instincts |
+| **Loss** | One number for "how badly did I do?"; learning makes it smaller | How far your guess of a hand's value was from the truth |
+| **Gradient** | For each knob: which way to turn it to lower the loss | "Rate ready hands higher" |
+| **Gradient descent** | Turn every knob a tiny bit in its gradient's direction, and repeat | Small adjustments after every session |
+| **Learning rate (LR)** | How big each tiny turn is | Too big: you overreact to one hand. Too small: you never change. |
+| **Optimizer (Adam)** | The tool that turns the knobs; Adam adapts the turn size per knob | |
+| **Batch** | The moves studied together in one study session | Last night's hands |
+| **Minibatch** | A slice of the batch, studied one slice at a time | 64 moves out of 16,384 |
+| **Epoch** | One full pass over the batch | Reading all of last night's hands once |
+| **Gradient clipping** | A cap on how hard any one study step can turn the knobs | |
+| **Hyperparameter** | A setting *we* choose, not learned: γ, λ, LR, batch size... | House rules you fix before playing |
+
+### 2.4 The algorithms
+
+**REINFORCE (Ex 2)**: play whole games; make moves with a high return more likely. Very noisy,
+because returns are mostly luck.
+
+**Baseline (Ex 2)**: subtract an "expected" score, so moves are judged as better or worse *than
+usual*. In Ex 2, only the version with the baseline learned.
+
+**Q-value (Ex 3)**: a *price* for each action: "if I discard 🀄 here and play well afterwards, how
+much will I collect?" Value prices a position; a Q-value prices a position *and* a move.
+
+**DQN (Ex 3)**: learn prices, then always pick the highest-priced move.
+
+```
+   TD target (the answer key):   reward + γ × best price of the next position
+                                  (just the reward, if the game ended)
+```
+
+**Target network (Ex 3)**: a frozen copy of the price-guesser, used to write the answer key. Without
+it, the key moves with every lesson and prices run away (we saw 152, where 100 is the maximum
+possible).
+
+**Replay buffer (Ex 3)**: a notebook of old moves, studied at random. On CartPole it *hurt*: old
+moves came from a worse, earlier player.
+
+**Double DQN (Ex 3)**: one net picks the best next move, the other prices it. This fixes
+over-optimistic prices ("always believing the tile you need is still in the wall").
+
+**PPO (Ex 4)**: back to learning habits, with a critic for fair grades and a limit on how much any
+habit can change per study session. See Part 3.
+
+| Term | Plain meaning |
+|---|---|
+| **Actor** | The player: picks moves (the policy) |
+| **Critic** | The coach: forecasts value, never picks a move |
+| **Ratio** | How much likelier a move is *now* than when it was played: 15% ÷ 10% = 1.5 |
+| **Clip** | The fence: a ratio can only go from 0.8 to 1.2 per study session |
+| **Entropy** | How spread out the chances are. High = still exploring; 0 = completely certain |
+| **Entropy bonus** | A small reward for keeping options open, so the player doesn't lock in too early |
+
+### 2.5 Concepts that keep coming back
+
+| Term | Plain meaning | Mahjong example |
+|---|---|---|
+| **Exploration vs exploitation** | Try new moves to learn, or play the best-known move to score? | Try a risky new opening, or stick with what works |
+| **ε-greedy (Ex 3)** | Pick a random move with chance ε; otherwise the best-known move | 5% of the time, discard something random just to see |
+| **Bootstrapping** | Using your own guess as part of the answer | "The rest of this hand is worth about +40", from the coach |
+| **On-policy** | Learn only from moves your *current* habits made (PPO) | Study only tonight's games |
+| **Off-policy** | Learn from old moves, made by older habits (DQN's buffer) | Study games from when you were a beginner |
+| **Deadly triad** | Bootstrapping + off-policy + a neural net together can spiral out of control | |
+| **Non-stationary** | The thing you're learning keeps changing | Opponents change their style while you learn |
+| **Rollout** | A stretch of play collected before studying | 16 tables × 1,024 moves |
+| **Vectorised envs** | Many copies of the game running side by side | Playing 16 tables at once |
+| **Action masking** | Give illegal moves zero chance before choosing | You can't discard a tile you don't hold |
+| **Ablation** | Remove one part, to see what it was for | Play without the clip, see what breaks |
+| **Reproducible** | Same seed, same result | Re-run a strange result exactly, to investigate it |
+| **Confidence interval** | A range that probably holds the true answer | "Wins 55% ± 3%", not "won 4 of 7 tonight" |
+
+### 2.6 The dashboard: reading a training run
+
+```
+   GAUGE                  WHAT IT ASKS                         HEALTHY (rough rule)
+   ─────────────────────  ───────────────────────────────────  ─────────────────────
+   mean_return_100        how well am I playing? (last 100)    going up
+   explained_variance     how good is the coach? (1 = perfect) heads towards 0.8–1.0
+   approx_kl              how much did my style change?        ~0.01–0.03
+   clip_fraction          how many moves hit the fence?        ~5–20%
+   entropy                am I still exploring?                falls slowly, not to 0
+```
+
+```
+   KL and clip fraction:
+
+   ┌─ BOTH NEAR ZERO ──┐   ┌── MEDIUM ────────┐   ┌── VERY HIGH ──────┐
+   │ 😴 learning has   │   │ 🙂 healthy        │   │ 🎢 changing too    │
+   │    stalled        │   │                  │   │    fast: collapses │
+   └───────────────────┘   └──────────────────┘   └───────────────────┘
+```
+
+---
+
+## Part 3: Exercise 4, PPO
+
+**Goal:** land LunarLander gently, averaging ≥ 200 over the last 100 landings, on 3 seeds.
+**Result:** met. All 3 seeds solved with a 2M-step budget.
+
+### 3.1 The game
+
+```
+            🚀   ← 4 buttons: nothing / left engine / main engine / right engine
+           /|\
+            |       8 numbers in: position, speed, tilt, spin, two leg sensors
+            ▼
+   ─────🚩═══════🚩─────   land softly between the flags = big bonus
+                            crash = big penalty; burning fuel costs a little
+```
+
+A landing takes 100–1,000 steps, and the big reward comes at the end. That makes it harder than
+CartPole, and more like Mahjong.
+
+### 3.2 Two learners: the player and the coach
+
+```
+   🎯 PLAYER (actor)                       🧮 COACH (critic)
+   "which button / which discard?"         "how good is this position?"
+   8 numbers → [knobs] → 4 chances         8 numbers → [knobs] → 1 number
+   graded on: ADVANTAGE                    graded on: FORECAST ERROR
+   "did my move beat the coach's guess?"   "how far off was my guess?"
+```
+
+Both start random and learn. Nobody writes rules for them.
+
+**Why the coach can't be graded on advantage:** advantage = what happened − *the coach's guess*.
+The coach would be marking its own exam with its own answers.
+
+**Why a bad coach slows the player down but doesn't mislead it:** the coach judges the *position*,
+not the move. Its error is the same whichever tile you discard, so across many hands it cancels
+out. It adds noise, not a wrong direction.
+
+We use **two separate brains** (ADR 0009): LunarLander's 8 inputs are too few for a shared brain to
+help. Mahjong, with its big table to read, is where one shared brain pays off.
+
+### 3.3 The practice loop
+
+```
+ STEP 1: PLAY. 16 tables at once, 1,024 moves at each table
+ ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐
+ └──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘└──┘
+                       16 × 1,024 = 16,384 moves
+                                │
+ STEP 2: SCORE. Each move: "better or worse than the coach expected?" (GAE)
+                                │
+ STEP 3: STUDY. Shuffle, split into piles of 64, study every pile.
+                Do that 4 times (4 epochs).
+                                │
+ STEP 4: Throw the moves away (on-policy) and go back to STEP 1.
+```
+
+**The bell rings mid-game.** The 1,024 moves aren't one game. Each table stops wherever it is, even
+mid-landing, and carries on after studying. For the unfinished part, the coach guesses "how much
+more from here". That's `last_value` in your `gae` function.
+
+```
+   ████████████████████████│ 🔔 │ ? ? ? ? ? ?
+   moves 1..1,024 happened │    │ coach: "about +40 more from here"
+```
+
+### 3.4 The ratio and the clip
+
+```
+   RATIO = chance now ÷ chance when the move was played
+
+   THEN 🀄 ██   10%    →    NOW 🀄 ███  15%     ratio = 1.5
+```
+
+The clip is a fence around 1.0. A move that reaches the fence stops being pushed this session,
+because one lucky hand isn't enough evidence:
+
+```
+        0.8                 1.0                 1.2
+   ──────┼═══════════════════╪═══════════════════┼──────
+         │   allowed: change up to 20% a session  │
+
+   ratio:  1.0 → 1.05 → 1.1 → 1.15 → 1.2 🛑 "enough for today"
+```
+
+### 3.5 The pessimistic min: cap good news, never hide bad news
+
+PPO works out two scores per move and keeps the **smaller** one:
+
+```
+   score A = ratio × advantage           (no fence)
+   score B = fenced ratio × advantage    (ratio pushed back inside 0.8–1.2)
+```
+
+| Situation | ratio | advantage | A | B | kept | effect |
+|---|---|---|---|---|---|---|
+| ① good move, boosted a lot | 1.5 | +1 | 1.5 | 1.2 | **B** | 🛑 fenced: don't get carried away |
+| ② good move, made *less* likely | 0.5 | +1 | 0.5 | 0.8 | **A** | 🔧 no fence: fix the mistake |
+| ③ bad move, cut a lot | 0.5 | −1 | −0.5 | −0.8 | **B** | 🛑 fenced |
+| ④ bad move, made *more* likely | 1.5 | −1 | −1.5 | −1.2 | **A** | 🔧 no fence: fix the mistake |
+
+If PPO kept the *bigger* score, situation ② would keep the fenced 0.8. The fence stops the push, so
+**the mistake would never get fixed**.
+
+### 3.6 Time limit is not a crash
+
+```
+   🚀💥 crash (terminated)       → the future is worth 0
+   🚀⏰ still flying at tick 1000 → the future is worth something!
+        reward += γ × coach's guess for the last position
+```
+
+If the time limit counted as a crash, the agent would learn that "hovering safely for a long time
+is bad".
+
+### 3.7 Action masking: no illegal moves
+
+```
+   Hand: 🀇 🀈 🀉 🀙 🀙 🀐 🀑 🀒 🀅 🀅 🀃 🀃 🀃 🀄
+   Discard 🀊? ❌ not in your hand
+
+   raw preferences:   🀇 0.10   🀊 0.30   🀄 0.20 ...
+   after the mask:    🀇 0.14   🀊 0.00   🀄 0.29 ...
+                                ▲ banned; the rest rescaled to add up to 100%
+```
+
+The mask must be applied **when playing and again when studying**. The ratio compares "chance now"
+with "chance then", so both must be out of the same legal moves. LunarLander has no illegal moves;
+the helper is built and tested now, for Exercise 5 and Mahjong.
+
+### 3.8 The code, mapped (`exercises/rl_basics/ppo.py`)
+
+| Code | Idea |
+|---|---|
+| `Agent.dist()` | 🎯 the player: a chance for each move, mask applied |
+| `Agent.value()` | 🧮 the coach: points expected from here |
+| `mask_logits()` | ❌ illegal moves get −1e9, so 0% chance |
+| `policy_loss()` | ✂️ ratio, fence, pessimistic min |
+| `update()` | 📚 4 epochs × piles of 64; logs KL and clip fraction |
+| `train()` | 🀄 play 16 × 1,024 → score with `gae` → study → repeat |
+
+The four lines that carry the ideas:
+
+```python
+ratio = (new_logp - old_logp).exp()  # chance now ÷ chance then
+clipped = ratio.clamp(1 - clip, 1 + clip) * adv  # the fence
+return -torch.min(ratio * adv, clipped).mean()  # keep the pessimistic score
+v_loss = F.mse_loss(agent.value(obs), returns)  # the coach: forecast error
+```
+
+(Log-probabilities are used because `exp(log a − log b) = a ÷ b`, which is more precise for tiny
+chances.)
+
+### 3.9 Results
+
+| Mode | Budget | seed 0 | seed 1 | seed 2 | Solved |
+|---|---|---|---|---|---|
+| full | 1M | ✅ 966,656 | ❌ 157, still climbing | ✅ 950,272 | 2 of 3 |
+| no-clip | 1M | ✅ **442,368** | ❌ 117, fell to −703 | ✅ **376,832** | 2 of 3 |
+| full | **2M** | ✅ 966,656 | ✅ 1,048,576 | ✅ 950,272 | **3 of 3** |
+
+```
+ full seed 1:      -42 → 8 → 81 → 102 → 109 → 122 → 144 → 157 → ... → 221 ✅
+                   steady: never went backwards
+
+ no-clip seed 1:  -196 → -554 → -703 → ... 125 → 83 → 15 → -36 → 117
+                         ▲ 2.5–3.5× worse than random    ▲ collapsed
+```
+
+| Gauge | full | no-clip |
+|---|---|---|
+| Biggest KL per session | 0.008 | up to 2.0 |
+| Clip fraction | ~4% | ~45% |
+
+**What it means:**
+- 🐇 **No-clip was twice as fast when it worked**, but one seed went wild. 🐢 With the clip, every
+  run climbed steadily.
+- Like the replay buffer in Ex 3, a safety feature cost speed on an easy game. In Mahjong, single
+  hands mislead far more often, so the fence matters more. That's a reasoned guess from 3 seeds.
+- `full` sat at the **timid** edge (KL ≤ 0.008, clip fraction ~4%), which fits how slowly it
+  learned. Bigger steps with the fence on might give the best of both. That's untested.
+- **Reproducible:** seeds 0 and 2 solved at exactly the same step in both budgets.
+- **The GPU was slower** (study step 4.8s against 2.9s on the CPU): tiny brains and small piles
+  mean each trip to the GPU costs more than the work. It pays off with Mahjong's bigger brains.
+
+### 3.10 How this carries over to Mahjong
+
+| LunarLander | Mahjong |
+|---|---|
+| 8 numbers in | hand, discards, melds, wind: hundreds of numbers |
+| 4 buttons, all always legal | 34 discards + pung, chow, kong, win; most illegal at any moment → **masking** |
+| two small brains | one shared brain with a big table-reader |
+| little luck | huge luck → the **clip** and a good **critic** matter more |
+| one player | four players who keep changing → PPO, not DQN |
+| CPU is fastest | GPU becomes worth it |
+
+### 3.11 Self-check
+
+<details><summary>1. A discard had a 10% chance; after studying it has 15%. Ratio? With advantage +2, what does the clip do?</summary>
+
+Ratio 1.5. The clip caps it at 1.2, so the credit is 2.4, not 3.0, and it stops pushing that move
+for the rest of the session.
+</details>
+
+<details><summary>2. Why keep the smaller of the two scores?</summary>
+
+It caps good news (one lucky hand can't flip your style) but never hides bad news. If PPO kept the
+bigger one, a good move made less likely (situation ②) would sit behind the fence and never get
+fixed.
+</details>
+
+<details><summary>3. What is the coach graded on, and why not advantage?</summary>
+
+Forecast error: its guess against what really happened. Advantage contains the coach's own guess,
+so grading it on advantage would be grading itself.
+</details>
+
+<details><summary>4. Why isn't a time limit treated like a crash?</summary>
+
+The lander was still flying, and the position still had value. Counting it as 0 would teach the
+agent that hovering safely is bad. So the coach's guess for the last position is added to the
+reward.
+</details>
+
+<details><summary>5. No-clip was faster on 2 seeds. Why keep the clip for Mahjong?</summary>
+
+The clip limits the damage from one lucky or unlucky hand. Mahjong's luck is far bigger than
+LunarLander's, so single hands mislead more often, and without the fence the player can collapse,
+as no-clip seed 1 did.
+</details>
+
+<details><summary>6. KL ≈ 0.0001 and clip fraction 0% for many sessions: what's happening?</summary>
+
+Learning has stalled: the style isn't changing. Check the learning rate, and check entropy. If it's
+near 0, the player has become certain and stopped exploring.
+</details>
+
+<details><summary>7. Why does PPO throw its moves away after studying, when DQN kept a notebook?</summary>
+
+PPO is on-policy: the ratio compares against the habits that made the moves, so the moves must come
+from (nearly) the current habits. Old moves from a much older player would make the ratio
+meaningless. Ex 3 hinted at this too: stale moves misled DQN.
+</details>
+
+---
+
+## Part 4: How the exercises build on each other
+
+```
+ Ex 1  RETURNS & GAE     "who deserves credit?"           → return, γ, done, value, GAE
+   │
+ Ex 2  REINFORCE         "do more of what scored well"    → policy, baseline
+   │                      noisy without a baseline
+   │
+ Ex 3  DQN               "price every move instead"       → Q-value, target net, replay
+   │                      prices ran away without a frozen answer key;
+   │                      2 of 3 seeds (accepted, ADR 0008)
+   │
+ Ex 4  PPO               habits + fair coach + a fence    → actor, critic, ratio, clip,
+   │                      3 of 3 seeds at 2M steps           masking (built, not yet used)
+   │
+ Ex 5  PPO + MASKING     a real two-player board game     → beat a random opponent > 90%
+   │   (next)
+   ▼
+ MAHJONG
+```
