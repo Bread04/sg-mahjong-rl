@@ -365,10 +365,10 @@ the helper is built and tested now, for Exercise 5 and Mahjong.
 The four lines that carry the ideas:
 
 ```python
-ratio = (new_logp - old_logp).exp()                  # chance now ÷ chance then
-clipped = ratio.clamp(1 - clip, 1 + clip) * adv      # the fence
-return -torch.min(ratio * adv, clipped).mean()       # keep the pessimistic score
-v_loss = F.mse_loss(agent.value(obs), returns)       # the coach: forecast error
+ratio = (new_logp - old_logp).exp()  # chance now ÷ chance then
+clipped = ratio.clamp(1 - clip, 1 + clip) * adv  # the fence
+return -torch.min(ratio * adv, clipped).mean()  # keep the pessimistic score
+v_loss = F.mse_loss(agent.value(obs), returns)  # the coach: forecast error
 ```
 
 (Log-probabilities are used because `exp(log a − log b) = a ÷ b`, which is more precise for tiny
