@@ -364,6 +364,6 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 
 **What I learned about reward design (Claude's summary for me to edit):** the AI does whatever raises its score. "Win = 1" would teach rushing cheap hands. Money teaches speed, value and defence together.
 
-**My explain-back:** not done yet.
+**My explain-back:** skipped, my choice.
 
 **Next:** `game.py`: turns, chow, pong, kong and winning.
