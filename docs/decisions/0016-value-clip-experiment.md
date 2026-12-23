@@ -30,3 +30,9 @@ solves later than `full` on 3 of 3 seeds, or doesn't solve. `full` solved at 966
 - A is enough to finish Phase 0, but only says what differs, not whether it matters.
 - C costs many runs for little Mahjong benefit.
 - Mahjong payouts vary a lot, so whether a limit in points is safe matters later.
+
+## Result 2026-12-23: the prediction held
+
+`value-clip` solved 0 of 3 seeds in 2M steps, ending at 107 / 105 / 97; `full` solved 3 of 3 by
+1,048,576. Our PPO keeps the plain coach loss. If clipping is ever wanted for Mahjong, scale the
+rewards first. Full table in the journal.

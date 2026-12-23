@@ -250,3 +250,38 @@ Blocks a single immediate threat (when it can't win itself):
 *Claude's note on the other explain-back question (why does it still want a full column after 500,000 moves?):* not the opponent, the mask. In a position we found, all three original agents put about 99% on a full column before the mask. The mask always stopped that move, so it was never played, never got a −1, and there was nothing to learn from. Blocking wasn't learned because the mistake was rarely *punished*; the full column, because the mistake was never *made*.
 
 **Next:** merge the Exercise 5 work, then compare our PPO with CleanRL's.
+
+## 2026-12-23: Our PPO against CleanRL's, and what value clipping does
+**Question / hypothesis:** What does CleanRL's `ppo.py` do differently from ours, and does the oddest difference matter? My prediction: clipping the coach at 0.2 points makes it learn slower.
+**What I did:** Compared the two files by reading them (CleanRL's was not run). Then ADR 0016, branch `ppo-vs-cleanrl`: a `value-clip` mode that changes only the coach's loss from `full`. Seeds 0, 1 and 2, 2M-step budget.
+
+The same in both: GAE maths, clipped policy loss, advantages normalised per pile, network shape and starting weights, clip 0.2, entropy 0.01, gradient-norm clip 0.5, 4 passes.
+
+| Different | Ours | CleanRL | Why it matters |
+|---|---|---|---|
+| Game cut off by the time limit | adds the coach's guess for the rest | treats it as a real ending | theirs teaches that running out of time is worth 0 from there |
+| Learning rate | constant 3e-4 | 2.5e-4, shrinking to 0 | smaller steps late in training |
+| Coach's loss | squared error | also clipped at 0.2 | tested below |
+| Coach's loss weight | 0.5 | effectively 0.25 (an extra 1/2) | how hard the coach's error pulls |
+| Adam epsilon | 1e-8 | 1e-5 | damps steps when gradients are tiny |
+| Tables × moves, pile size | 16 × 1024, 64 | 4 × 128, 128 | ours sees whole landings |
+| γ / λ | 0.999 / 0.98 | 0.99 / 0.95 | ours looks further ahead |
+| When it stops | once solved | fixed number of steps | ours can stop on a lucky streak |
+| Action mask | yes | no | Mahjong needs it |
+
+| Mode | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| full | solved (966,656) | solved (1,048,576) | solved (950,272) |
+| value-clip | not solved, 107 at 2M (peak 115) | not solved, 105 (peak 109) | not solved, 97 (peak 117) |
+
+**Result:** the prediction **held** on 3 of 3 seeds. No value-clip run solved it with about twice the steps `full` needed. Runs are in `runs/ppo/`.
+
+**Summary of what this showed (Claude's summary for me to edit):**
+- The coach did learn slowly. Its explained variance first reached 0.8 at about 740k-790k steps, against 210k-260k in `full`.
+- It was more than slow: all three runs reached about 90-113 by 524k steps and then stayed near 100. The coach's explained variance later reached 0.98 and the score still didn't move. Why it stayed stuck is not tested. One guess: the player settled into a safe habit while the coach was still poor.
+- 0.2 means something different for a ratio and for points. A default is only safe on the reward scale it was chosen for.
+- This says nothing about value clipping on small rewards, or in CleanRL's full setup.
+
+**My explanation:** (to write)
+
+**Next:** Phase 1.
