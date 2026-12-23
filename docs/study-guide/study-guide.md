@@ -2,14 +2,14 @@
 
 Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
 [`index.html`](index.html). From Exercise 4 on, the guide lives here (ADR 0010). A printable PDF for
-beginners covers Exercises 1–5: [`exercises-1-5.pdf`](exercises-1-5.pdf).
+beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
 
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
 - [Part 3: Exercise 4, PPO](#part-3-exercise-4-ppo)
 - [Part 4: Exercise 5, action masking](#part-4-exercise-5-action-masking)
 - [Part 5: How the exercises build on each other](#part-5-how-the-exercises-build-on-each-other)
-- [Part 6: Phase 1, the wall](#part-6-phase-1-the-wall)
+- [Part 6: Phase 1, the tiles and the wall](#part-6-phase-1-the-tiles-and-the-wall)
 
 ---
 
@@ -684,12 +684,33 @@ met because even its low end is above 90%.
 
 ---
 
-## Part 6: Phase 1, the wall
+## Part 6: Phase 1, the tiles and the wall
 
-Phase 1 builds the Mahjong table itself. `src/sgmj/env/wall.py` is the first piece. The rule choices
-are in [ADR 0017](../decisions/0017-wall-and-deal.md).
+Phase 1 builds the Mahjong table itself. `src/sgmj/env/wall.py` builds on `tiles.py`. The rule
+choices are in [ADR 0017](../decisions/0017-wall-and-deal.md).
 
-### 6.1 Same luck, different player
+### 6.1 Every tile gets a number (`src/sgmj/env/tiles.py`)
+
+```
+   0-8 bamboo   9-17 circles   18-26 characters   27-30 winds   31-33 dragons   34-45 flowers, animals
+   └──────────── 34 regular types, 4 copies each = 136 ───────────────────┘      └ 12, one each ┘
+
+   136 + 12 = 148 tiles
+```
+
+A number is enough to work out the rest. Tile 12: `12 // 9 = 1` → circles, `12 % 9 + 1 = 4` → the 4.
+
+A hand is stored as **34 counters**, one per regular type:
+
+```
+   hand:    1b 1b 3b E
+   counts:  [2, 0, 1, 0, ... , 1, ...]     two 1b, no 2b, one 3b ... one E
+```
+
+The order you picked the tiles up in doesn't matter, so counters hold all we need, and "do I have a
+triplet?" becomes "is any counter 3 or more?". Bonus tiles never go in the counters; they sit beside the hand.
+
+### 6.2 Same luck, different player
 
 ```
    score = luck of the tiles + skill          you only ever see the total
@@ -702,7 +723,7 @@ A **seed** is a number that names one exact shuffle: wall 42 is the same every t
 on the same random events is called **common random numbers**. It doesn't remove all luck, because
 play changes who draws what, so we will still average over many walls (Phase 2).
 
-### 6.2 One row, two fingers
+### 6.3 One row, two fingers
 
 ```
    [3b][E][7c][F1] ............ | last 15 tiles ...[9k]
@@ -714,7 +735,7 @@ play changes who draws what, so we will still average over many walls (Phase 2).
 
 A replacement may still come from the last 15, for example when the last playable tile is a flower.
 
-### 6.3 The code, mapped (`src/sgmj/env/wall.py`)
+### 6.4 The code, mapped (`src/sgmj/env/wall.py`)
 
 | Code | In plain words |
 |---|---|
@@ -727,7 +748,7 @@ A replacement may still come from the last 15, for example when the last playabl
 The tests use **property testing**: instead of one example, hypothesis tries many seeds and checks
 what must always be true, such as "no tile is ever lost or duplicated".
 
-### 6.4 Self-check
+### 6.5 Self-check
 
 <details><summary>1. Why <code>while is_bonus(tile)</code> and not <code>if</code>?</summary>
 
@@ -744,3 +765,20 @@ No. The flower and its replacement used two tiles, so 15 are left.
 A set such as cat + rat pays double if it was dealt before any replacement. The gap between the two
 steps is where we can check that.
 </details>
+
+<details><summary>4. Which tile is number 20?</summary>
+
+`20 // 9 = 2` → characters (0 is bamboo, 1 is circles), and `20 % 9 + 1 = 3`. The 3 of characters.
+</details>
+
+### 6.6 Where v1 is wrong
+
+We ran v1's code to compare. Its tile numbers and wall match ours, and its own checks pass, but:
+
+| What v1 does | Example | Should be |
+|---|---|---|
+| Takes triplets out before sequences | 1b2b3b + three sequences + pair 1b1b scores 0 | 4 |
+| Never rotates seat winds | player 0 is East even when someone else deals | the dealer is East |
+| Flower groups hold two flowers for some seats, none for others | one flower per seat (34, 36, 38, 40) scores 1 | 2, by the rules page |
+
+Passing checks only prove the cases someone thought of.
