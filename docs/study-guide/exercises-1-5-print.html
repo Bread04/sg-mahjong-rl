@@ -936,6 +936,36 @@
   1,148 were all explained by its mistakes or a rule in the PDF.</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>How scoring works, one hand from start to finish</h2>
+  <p>You are South, and it is the East round. Ali (East) discards 9b and you win with it.</p>
+  <table>
+    <tr><td style="width:22%"><b>On the table</b></td><td><span class="set lock"><span class="t">R</span><span class="t">R</span><span class="t">R</span></span> &nbsp; and the bonus tile <span class="t">cat</span></td></tr>
+    <tr><td><b>In your hand</b></td><td><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span><span class="set "><span class="t">4b</span><span class="t">5b</span><span class="t">6b</span></span><span class="set "><span class="t">7b</span><span class="t">8b</span><span class="t">9b</span></span><span class="set pair"><span class="t">W</span><span class="t">W</span></span></td></tr>
+  </table>
+  <table>
+    <tr><th style="width:27%">Step</th><th>What happens to this hand</th><th style="width:17%">Rules PDF</th></tr>
+    <tr><td><b>1. Did it win?</b><br><code>is_winning</code></td><td>Four sets and a pair. <span class="ok">Yes.</span></td><td></td></tr>
+    <tr><td><b>2. Split it into sets</b><br><code>_splits</code></td><td>Only one way to read this hand. If there were more, each would be scored and the best one kept.</td><td></td></tr>
+    <tr><td><b>3. Limit hand?</b><br><code>_score_split</code></td><td>Thirteen Wonders, all honors and so on go straight to 5 points. <span class="no">Not this one.</span></td><td>pages 10–19</td></tr>
+    <tr><td><b>4. Write the receipt</b><br><code>score</code></td><td>Dragon triplet <span class="t">R</span><span class="t">R</span><span class="t">R</span> <b>+1</b><br>Animal <span class="t">cat</span> <b>+1</b><br>Half flush: only bamboo and honors <b>+2</b></td><td>page 5<br>page 6<br>pages 10–11</td></tr>
+    <tr><td><b>5. Add it up</b><br><code>total_points</code></td><td>1 + 1 + 2 = <b>4 points</b>. It never goes above 5, and 0 points can't win.</td><td>pages 4 and 19</td></tr>
+    <tr><td><b>6. Turn it into money</b><br><code>win_payments</code></td><td>4 points = $8 normal. Ali discarded it, so Ali pays double: <b>$16</b>. The other two pay <b>$8</b> each.
+      <span class="ok">You get $32.</span></td><td>page 4</td></tr>
+  </table>
+  <h3>Change one thing, and see what happens</h3>
+  <table>
+    <tr><th>What changes</th><th>Points</th><th>Ali pays</th><th>Others pay</th><th>You get</th></tr>
+    <tr><td>Nothing (the hand above)</td><td class="num">4</td><td class="num">$16</td><td class="num">$8 each</td><td class="num"><b>$32</b></td></tr>
+    <tr><td>No cat</td><td class="num">3</td><td class="num">$8</td><td class="num">$4 each</td><td class="num"><b>$16</b></td></tr>
+    <tr><td>You also have the rooster (+1)</td><td class="num">5</td><td class="num">$32</td><td class="num">$16 each</td><td class="num"><b>$64</b></td></tr>
+    <tr><td>You draw 9b yourself</td><td class="num">4</td><td class="num">$16</td><td class="num">$16 each</td><td class="num"><b>$48</b></td></tr>
+  </table>
+  <div class="key"><b>Why no concealed point in the last row?</b> You took the red dragon from a discard, so the hand
+  isn't fully concealed.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
