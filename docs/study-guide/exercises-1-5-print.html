@@ -533,6 +533,54 @@
   how much any habit can change at once. This is the recipe we'll use for Mahjong.</div>
 </section>
 
+<!-- ============================== 6b. VALUE CLIPPING ============================== -->
+<section class="page">
+  <div class="kicker">Part 6, continued</div>
+  <h2>Checking our PPO against a well-known one</h2>
+  <p>CleanRL is a widely used public version of PPO. We read its code next to ours. The core maths
+  matches, and nine details differ. One looked odd, so we tested it: CleanRL also puts a speed limit
+  on the <b>coach</b>.</p>
+
+  <h3>Value clipping: a speed limit on the coach</h3>
+  <p>The coach guesses how many points are coming, sees the real result, and moves its guess closer.
+  With value clipping, once a guess has moved 0.2 points towards the result, it stops learning from
+  that result until the next batch of games.</p>
+  <div class="mj"><b>Mahjong example.</b> The coach guesses a hand is worth 0, and it pays 32. With no
+  limit, the guess can move a long way in one study session. With the limit, it gets to about 0.2 and
+  stops learning from that hand.</div>
+
+  <h3>The same number, two very different sizes</h3>
+  <div class="grid2">
+    <div class="card"><h4 class="ok">0.2 for the player</h4>A move's chance can shift by about 20%.
+    That is a sensible step in any game.</div>
+    <div class="card"><h4 class="no">0.2 for the coach</h4>A guess can shift by about 0.2
+    <i>points</i>. On LunarLander the coach starts out wrong by about 70. It's like paying off a $70
+    debt 20 cents at a time.</div>
+  </div>
+
+  <h3>Result: we predicted slower, and it never got there</h3>
+  <table>
+    <tr><th>LunarLander, target 200</th><th>Seed 0</th><th>Seed 1</th><th>Seed 2</th></tr>
+    <tr><td>Ours: no limit on the coach</td><td class="ok">solved at 967k steps</td><td class="ok">solved at 1,049k</td><td class="ok">solved at 950k</td></tr>
+    <tr><td>Coach limited to 0.2 points</td><td class="no">107 after 2M steps</td><td class="no">105 after 2M</td><td class="no">97 after 2M</td></tr>
+  </table>
+  <p>The coach took about three times as long to guess well (740–790k steps, against 210–260k). The
+  player's own rules never changed, yet it got stuck near 100, because it learns from the coach's
+  feedback. The coach did become accurate in the end, and the player still didn't move. We don't know
+  why; we haven't tested it.</p>
+
+  <h3>How to fix it</h3>
+  <table>
+    <tr><th style="width:30%">Fix</th><th>Good and bad</th></tr>
+    <tr><td><b>Raise the limit</b></td><td>The coach catches up faster. But a limit that suits a 100-point hand does nothing for a 1-point hand.</td></tr>
+    <tr><td><b>Shrink the scores</b></td><td>Divide by 100, so the biggest win is 1. Then 0.2 is a sensible step for big wins.</td></tr>
+    <tr><td><b>No limit on the coach</b></td><td>What our code does. It solved 3 of 3.</td></tr>
+  </table>
+  <div class="key"><b>In one sentence:</b> before you copy a setting from someone else's code, ask what
+  units it is in. This doesn't make CleanRL wrong: we tested one of its settings, inside our code, on a
+  game with big scores.</div>
+</section>
+
 <!-- ============================== 7. EXERCISE 5 ============================== -->
 <section class="page">
   <div class="kicker">Part 7 · Exercise 5</div>
@@ -652,6 +700,7 @@
     <tr><td><b>Don't chase a moving target</b></td><td>Ex 3: prices ran away to 152</td><td>Learning from your own guesses needs something held still.</td></tr>
     <tr><td><b>Stale experience misleads</b></td><td>Ex 3: fresher moves did better</td><td>Opponents and our own play keep changing; last month's hands go stale.</td></tr>
     <tr><td><b>Big swings wreck progress</b></td><td>Ex 2 raw run and Ex 3 collapses</td><td>One lucky hand mustn't rewrite the whole style. PPO's clip (Ex 4) limits each change.</td></tr>
+    <tr><td><b>Check the units of a setting</b></td><td>Ex 4: the coach limited to 0.2 points</td><td>Mahjong payouts vary a lot, so any limit measured in points must fit their size.</td></tr>
     <tr><td><b>Ban illegal moves</b></td><td>Ex 5: 99% on a full column</td><td>Only tiles you hold can be discarded: mask in training <i>and</i> in play.</td></tr>
     <tr><td><b>Practise against variety</b></td><td>Ex 5: beat the builder, lost to random more often</td><td>One opponent style teaches one narrow skill. Use a league.</td></tr>
     <tr><td><b>Many seeds, honest error bars</b></td><td>Ex 3: 2/3 vs 1/3 is a coin toss</td><td>Mahjong is far luckier: claims need thousands of hands and confidence intervals.</td></tr>
@@ -724,6 +773,7 @@
     <tr><td><b>Target network</b></td><td>A frozen copy that writes the answer key, so it doesn't move with every lesson.</td></tr>
     <tr><td><b>TD target</b></td><td>The answer key: reward now + γ × best price next turn.</td></tr>
     <tr><td><b>Value</b></td><td>Points expected from a position, given how you play.</td></tr>
+    <tr><td><b>Value clipping</b></td><td>A speed limit on the coach's guesses, measured in points (Ex 4).</td></tr>
   </table>
 </section>
 
@@ -780,8 +830,12 @@
   <span class="muted">Answer: it overfitted. It learned that one opponent's style instead of defence in
   general.</span></div>
 
+  <div class="box"><b>13.</b> Limiting the coach to 0.2 points hurt the player. Why, if the player's rules
+  didn't change?<br><span class="muted">Answer: the player learns from the coach's feedback. A coach that
+  guesses badly for longer gives poor lessons for longer.</span></div>
+
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-23), ADRs 0004–0015, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-23), ADRs 0004–0016, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 
