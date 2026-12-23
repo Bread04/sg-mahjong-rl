@@ -245,4 +245,8 @@ Blocks a single immediate threat (when it can't win itself):
 - This is overfitting to an opponent. For Mahjong it is the case for practising against a varied group (the "league" in Phase 4), not one style.
 - A score only means something together with who it was scored against.
 
+**My explain-back:** it got worse against a random player because it overfits too much.
+
+*Claude's note on the other explain-back question (why does it still want a full column after 500,000 moves?):* not the opponent, the mask. In a position we found, all three original agents put about 99% on a full column before the mask. The mask always stopped that move, so it was never played, never got a −1, and there was nothing to learn from. Blocking wasn't learned because the mistake was rarely *punished*; the full column, because the mistake was never *made*.
+
 **Next:** merge the Exercise 5 work, then compare our PPO with CleanRL's.
