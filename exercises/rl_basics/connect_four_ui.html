@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the Connect Four agent</title>
+<link rel="icon" href="data:,">
+<style>
+/* Same table as docs/study-guide/index.html: green felt, ivory tiles, one red. Red = the agent. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0c1512);--ink:light-dark(#14201b,#e8efe9);--soft:light-dark(#4d5c55,#a9b8b0);
+  --line:light-dark(#cfdad4,#2b3d35);--panel:light-dark(#f3f7f5,#13201b);
+  --felt:#0f5a43;--felt-deep:#0a3f2f;--felt-hole:#07301f;--on-felt:#f3f7f4;--on-felt-soft:#cfe3d9;
+  --ivory:#f6f2e6;--ivory-edge:#c9c0a6;--red:#d7262e;--red-edge:#98151c;
+  --agent-ink:light-dark(#b91c24,#ff8d90);
+  --gap:clamp(4px,1vw,8px)}
+*{box-sizing:border-box;min-width:0}
+::selection{background:var(--red);color:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}
+h1{font-size:1.5rem;line-height:1.2;letter-spacing:-.01em}
+h2{font-size:1.0625rem;line-height:1.3}
+.soft{color:var(--soft);font-size:.9375rem;max-width:62ch}
+main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 40px;display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px clamp(20px,3vw,44px);align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+
+/* Controls */
+button,select{font-family:inherit;font-size:.9375rem;font-weight:600;line-height:1.2;color:inherit;min-height:44px;cursor:pointer}
+.btn{padding:0 16px;border-radius:10px;border:1px solid var(--on-felt-soft);background:transparent}
+.btn:hover:not(:disabled){background:rgb(255 255 255/.12)}
+.btn:active:not(:disabled){background:rgb(255 255 255/.2)}
+.btn.main{background:var(--ivory);border-color:var(--ivory);color:#14201b}
+.btn.main:hover:not(:disabled){background:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:0 14px;min-height:38px}
+.seg button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.seg button[aria-pressed=true]{background:var(--felt);color:var(--on-felt)}
+.stage .seg{border-color:rgb(255 255 255/.35)}
+.stage .seg button[aria-pressed=true]{background:var(--ivory);color:#14201b}
+select{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+:focus-visible{outline:3px solid var(--agent-ink);outline-offset:2px}
+.stage :focus-visible{outline-color:#fff}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--felt);cursor:pointer}
+@media(prefers-color-scheme:dark){input[type=range]{accent-color:#4fb08d}}
+
+/* The table */
+.stage{background:var(--felt);color:var(--on-felt);border-radius:16px;padding:clamp(12px,2vw,20px)}
+.stage-top{display:flex;gap:10px 16px;justify-content:space-between;align-items:center}
+.stage-top .seg{flex:none}
+.stage-top p{color:var(--on-felt-soft);font-size:.9375rem}
+#thinking-of{color:var(--on-felt);font-weight:600;font-size:1rem}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--gap);padding-inline:var(--gap)}
+#chances{margin-top:12px}
+.chance{display:grid;grid-template-rows:76px auto;text-align:center;font-size:.9375rem;font-weight:600}
+.chance .well{position:relative;border-bottom:2px solid var(--on-felt-soft)}
+.chance i{position:absolute;inset:auto 12% 0;height:calc(var(--p)*100%);min-height:2px;background:var(--ivory);
+  border-radius:4px 4px 0 0;transition:height .22s cubic-bezier(.16,1,.3,1)}
+.chance.pick i{background:var(--red)}
+.chance.pick span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.chance.full i{background:transparent;border:2px dashed var(--ivory);border-bottom:0}
+.chance.full span{color:var(--on-felt-soft)}
+.chance span{padding:4px 0}
+#board{position:relative;margin-top:6px;background:var(--felt-deep);border-radius:12px;padding-block:var(--gap);overflow:hidden}
+.col{display:grid;gap:var(--gap);padding:0;border:0;background:transparent;border-radius:10px;cursor:default}
+.col:not([aria-disabled=true]){cursor:pointer}
+.col:not([aria-disabled=true]):hover{background:rgb(255 255 255/.12)}
+#board .col:focus-visible{outline-offset:-3px}
+.hole{display:block;aspect-ratio:1;border-radius:50%;background:var(--felt-hole)}
+.disc{display:block;width:100%;height:100%;border-radius:50%;background:var(--ivory);border:clamp(3px,.6vw,6px) solid var(--ivory-edge)}
+.disc.agent{background:var(--red);border-color:var(--red-edge)}
+.disc.won{box-shadow:inset 0 0 0 clamp(3px,.5vw,5px) var(--felt)}
+.disc.agent.won{box-shadow:inset 0 0 0 clamp(3px,.5vw,5px) #fff}
+.disc.new{animation:drop .42s cubic-bezier(.22,1,.36,1)}
+@keyframes drop{from{transform:translateY(calc(-112%*var(--fall)))}}
+.nums{color:var(--on-felt-soft);font-size:.875rem;text-align:center;margin-top:4px}
+#status{font-size:1.0625rem;font-weight:600;min-height:3em;margin-top:12px;max-width:60ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.who{display:flex;gap:18px;color:var(--on-felt-soft);font-size:.9375rem;margin-top:14px;flex-wrap:wrap;align-items:center}
+.who span{display:inline-flex;align-items:center;gap:7px}
+.who .disc{width:18px;height:18px;border-width:3px}
+.who label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;cursor:pointer;color:var(--on-felt)}
+.who input{width:20px;height:20px;accent-color:var(--red)}
+
+/* The agent's side of the table */
+aside{display:grid;gap:30px}
+.row{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ends{display:flex;justify-content:space-between;color:var(--soft);font-size:.875rem}
+.plots{display:grid;grid-template-columns:3.6rem minmax(0,1fr);margin-top:12px}
+.axis{position:relative;font-size:.875rem;color:var(--soft)}
+.axis span{position:absolute;right:10px;transform:translateY(-50%);white-space:nowrap}
+.plot{position:relative;background:var(--panel);border-radius:10px;height:var(--h)}
+.plot+.axis,.axis+.plot{height:var(--h)}
+.plot::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid var(--soft);opacity:.6}
+.plot:has(.empty:not([hidden]))::before{display:none}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.plot polyline{fill:none;stroke:var(--agent-ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.slots{position:absolute;inset:0;display:flex}
+.slot{flex:1 1 0;max-width:88px;position:relative;border:0;padding:0;background:transparent;border-radius:8px;min-height:0}
+button.slot:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.slot.on{background:color-mix(in srgb,var(--ink) 13%,transparent)}
+.dot{position:absolute;left:50%;top:var(--y);width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--agent-ink)}
+.bar{position:absolute;left:22%;right:22%;top:min(50%,var(--y));height:max(2px,var(--len));background:var(--agent-ink);border-radius:3px}
+.bar.neg{top:50%;background:transparent;border:2px solid var(--agent-ink)}
+.plot-title{grid-column:2;font-size:.9375rem;font-weight:600;margin:14px 0 6px}
+.plot-title:first-child{margin-top:0}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 16px;color:var(--soft);font-size:.9375rem}
+#readout{margin-top:12px;min-height:4.5em;max-width:62ch}
+#error{grid-column:1/-1;border:1px solid var(--agent-ink);border-radius:10px;padding:12px 16px;color:var(--agent-ink);font-weight:600}
+[hidden]{display:none!important}
+/* On a wide screen, shrink the board so the buttons stay in view on a laptop. */
+@media(min-width:881px){.stage .cols{max-width:max(340px,calc((100dvh - 475px)*7/6));margin-inline:auto}}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.stage-top{flex-wrap:wrap}.chance{font-size:.8125rem}.seg button{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Inside the Connect Four agent</h1>
+    <div class="seg" role="group" aria-label="What to do">
+      <button id="mode-play" aria-pressed="true">Play against it</button>
+      <button id="mode-watch" aria-pressed="false">Watch it vs random</button>
+    </div>
+  </header>
+  <p id="error" role="alert" hidden></p>
+
+  <section class="stage" aria-label="Game">
+    <div class="stage-top">
+      <div>
+        <p id="thinking-of">Loading the agent…</p>
+        <p id="mask-note"></p>
+      </div>
+      <div class="seg" role="group" aria-label="Show the chances">
+        <button id="mask-off" aria-pressed="false">Before mask</button>
+        <button id="mask-on" aria-pressed="true">After mask</button>
+      </div>
+    </div>
+    <div id="chances" class="cols" role="img" aria-label="Chance of each column"></div>
+    <div id="board" class="cols"></div>
+    <div class="cols nums" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+    <p id="status" aria-live="polite"></p>
+    <div class="actions">
+      <button class="btn main" id="back" hidden>Back to the latest move</button>
+      <button class="btn main" id="next" hidden>Next move</button>
+      <button class="btn" id="finish" hidden>Play to the end</button>
+      <button class="btn" id="new">New game</button>
+      <button class="btn" id="example">Show a full column</button>
+    </div>
+    <div class="who">
+      <span><i class="disc agent"></i>Agent</span>
+      <span><i class="disc"></i><b id="other-name" style="font-weight:inherit">You</b></span>
+      <label><input type="checkbox" id="first" checked>Agent goes first</label>
+    </div>
+  </section>
+
+  <aside>
+    <section aria-labelledby="h-practice">
+      <div class="row">
+        <h2 id="h-practice">How much has it practised?</h2>
+        <label class="soft">Agent <select id="seed"></select></label>
+      </div>
+      <input type="range" id="step" min="0" value="0" aria-labelledby="h-practice">
+      <div class="ends"><span>Untrained</span><b id="step-label"></b><span>Fully trained</span></div>
+      <p class="soft" style="margin-top:8px">Drag this in the middle of a game. The board stays the same, but a younger or older agent looks at it.</p>
+    </section>
+
+    <section aria-labelledby="h-coach">
+      <h2 id="h-coach">What the coach thinks</h2>
+      <p class="soft">One column for each move the agent made. Click one to go back to it.</p>
+      <div class="plots">
+        <p class="plot-title">Forecast before each move</p>
+        <div class="axis" style="--h:150px;height:150px"><span style="top:8%">Win</span><span style="top:50%">Even</span><span style="top:92%">Loss</span></div>
+        <div class="plot" style="--h:150px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline id="line"/></svg><div class="slots" id="forecast"></div><p class="empty" id="forecast-empty">Forecasts appear when it's the agent's turn.</p></div>
+        <p class="plot-title">Advantage: better or worse than expected?</p>
+        <div class="axis" style="--h:110px;height:110px"><span style="top:12%">Better</span><span style="top:88%">Worse</span></div>
+        <div class="plot" style="--h:110px"><div class="slots" id="advantage"></div><p class="empty" id="advantage-empty">Appears when the game ends, because only then does the agent get its +1 or −1.</p></div>
+      </div>
+      <p id="readout" class="soft"></p>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const N = 7, THINK_MS = 900;
+// A real position where all three trained agents put about 99% on column 4, which is full.
+const FULL_COLUMN = [3, 5, 1, 3, 3, 5, 3, 2, 3, 3];
+let agents = {}, data = null, moves = [], agentFirst = true;
+let mode = "play", masked = true;
+let view = null;       // position being looked back at; null = the latest one
+let ask = 0;           // number of the newest question, so late answers are ignored
+let busy = true, timer = 0, finishing = false, dropping = false;
+
+const pct = p => p === 0 ? "0%" : p < .005 ? "<1%" : Math.round(p * 100) + "%";
+const signed = x => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(2);
+const favourite = p => p.after.indexOf(Math.max(...p.after));
+const steps = () => agents[$("seed").value];
+const other = () => mode === "play" ? "You" : "Random opponent";
+
+async function refresh() {
+  clearTimeout(timer);
+  const mine = ++ask;
+  busy = true;
+  try {
+    const r = await fetch("/api/analyse", {method: "POST", body: JSON.stringify({
+      seed: +$("seed").value, step: steps()[+$("step").value], moves, agent_first: agentFirst})});
+    const answer = await r.json();
+    if (mine !== ask) return;
+    if (!r.ok) throw new Error(answer.error);
+    data = answer; busy = false; $("error").hidden = true;
+  } catch (e) {
+    if (mine !== ask) return;
+    finishing = false;
+    $("error").textContent = "Can't reach the agent. Check that the Python server is still running, then press New game.";
+    $("error").hidden = false;
+    return;
+  }
+  render();
+  const now = data.positions.at(-1);
+  if (data.result !== null) { finishing = false; render(); }
+  else if (view === null && finishing) timer = setTimeout(next, 450);
+  else if (view === null && mode === "play" && now.agent_turn) timer = setTimeout(next, THINK_MS);
+}
+
+function play(column) { moves.push(column); view = null; dropping = true; refresh(); }
+
+function next() {   // the agent plays its favourite; the random opponent, any legal column
+  if (busy || data.result !== null) return;
+  const now = data.positions.at(-1);
+  const legal = [...Array(N).keys()].filter(c => now.legal[c]);
+  play(now.agent_turn ? favourite(now) : legal[Math.floor(Math.random() * legal.length)]);
+}
+
+function newGame(start = []) {
+  moves = start; view = null; finishing = false; agentFirst = $("first").checked; refresh();
+}
+
+function look(ply) { clearTimeout(timer); finishing = false; view = ply; render(); }
+
+function setMode(m) {
+  mode = m;
+  $("mode-play").setAttribute("aria-pressed", m === "play");
+  $("mode-watch").setAttribute("aria-pressed", m === "watch");
+}
+
+function render() {
+  const ply = view ?? moves.length;
+  const shown = data.positions[ply];
+  const over = data.result !== null && ply === moves.length;
+  // The chances belong to the agent's latest decision at or before the shown position.
+  let d = ply;
+  while (d >= 0 && !data.positions[d].agent_turn) d--;
+  const thought = d >= 0 ? data.positions[d] : null;
+  renderChances(thought, d, ply);
+  renderBoard(shown, ply, over);
+  renderStatus(shown, ply, over);
+  renderCoach(d);
+  $("other-name").textContent = other();
+  $("back").hidden = view === null;
+  $("next").hidden = $("finish").hidden = mode !== "watch" || view !== null || data.result !== null;
+  $("next").disabled = $("finish").disabled = finishing;
+  const s = steps()[+$("step").value].toLocaleString("en");
+  $("step-label").textContent = s + " practice moves";
+  $("step").setAttribute("aria-valuetext", s + " practice moves");
+  dropping = false;
+}
+
+function renderChances(p, d, ply) {
+  const probs = p ? (masked ? p.after : p.before) : Array(N).fill(0);
+  const pick = p ? (d < moves.length ? moves[d] : favourite(p)) : -1;
+  $("chances").innerHTML = probs.map((x, c) => {
+    const full = p && !p.legal[c];
+    return `<div class="chance${c === pick ? " pick" : ""}${full ? " full" : ""}" style="--p:${x}">
+      <div class="well"><i></i></div><span>${!p ? "" : full && masked ? "Full" : pct(x)}</span></div>`;
+  }).join("");
+  $("chances").setAttribute("aria-label", p ? "Chance of each column: " + probs.map((x, c) =>
+    `column ${c + 1}, ${p.legal[c] ? pct(x) : "full, " + pct(x)}`).join("; ") : "No chances yet");
+  $("thinking-of").textContent = !p ? "The agent hasn't had a turn yet"
+    : d === ply ? "How likely it is to pick each column" : "How it chose its last move";
+  const full = p ? p.legal.flatMap((ok, c) => ok ? [] : [c + 1]) : [];
+  $("mask-note").textContent = !p ? "" : !full.length ? "No column is full, so the mask changes nothing here."
+    : masked ? `Column ${full.join(", ")} is banned. The rest add up to 100%.`
+    : `Column ${full.join(", ")} is full, but it still gets a chance. Picking it would lose the game.`;
+  $("mask-on").setAttribute("aria-pressed", masked);
+  $("mask-off").setAttribute("aria-pressed", !masked);
+}
+
+function renderBoard(p, ply, over) {
+  const mine = agentFirst ? 1 : 2, last = moves[ply - 1];
+  const canPlay = mode === "play" && view === null && !p.agent_turn && !over;
+  const focused = document.activeElement?.dataset?.col;
+  $("board").innerHTML = Array.from({length: N}, (_, c) => {
+    const cells = Array.from({length: 6}, (_, r) => p.board[r * N + c]);
+    const top = cells.findIndex(Boolean);
+    const discs = cells.map((v, r) => {
+      const isNew = dropping && c === last && r === top;
+      return `<span class="hole">${v ? `<span class="disc${v === mine ? " agent" : ""}${isNew ? " new" : ""}${
+        over && data.line.includes(r * N + c) ? " won" : ""}" style="--fall:${r + 1}"></span>` : ""}</span>`;
+    }).join("");
+    const said = cells.filter(Boolean).reverse().map(v => v === mine ? "agent" : other().toLowerCase()).join(", ");
+    return `<button class="col" data-col="${c}" aria-disabled="${!(canPlay && p.legal[c])}"
+      aria-label="Column ${c + 1}, from the bottom: ${said || "empty"}">${discs}</button>`;
+  }).join("");
+  if (focused !== undefined) $("board").children[focused].focus();
+}
+
+function renderStatus(p, ply, over) {
+  const name = mode === "play" ? "you" : "the random opponent";
+  let s;
+  if (over) s = data.result === 1 ? "The agent wins. Its last move gets +1."
+    : data.result === 0 ? "A draw. Nobody gets any points."
+    : `${name === "you" ? "You win" : "The random opponent wins"}. The agent's last move gets −1, because that was its last chance to block.`;
+  else if (view !== null) s = p.agent_turn
+    ? `Looking back: the agent played column ${moves[ply] + 1} here.${favourite(p) !== moves[ply] ? ` This version would pick column ${favourite(p) + 1}.` : ""}`
+    : "Looking back at an earlier position.";
+  else if (p.agent_turn) s = `The agent's favourite is column ${favourite(p) + 1} (${pct(p.after[favourite(p)])}).`;
+  else s = mode === "play" ? "Your turn. Click a column to drop a piece." : "The random opponent plays next.";
+  if ($("status").textContent !== s) $("status").textContent = s;
+}
+
+function renderCoach(d) {
+  const plies = data.positions.flatMap((p, i) => p.agent_turn ? [i] : []);
+  const values = plies.map(i => data.positions[i].value), adv = data.advantages;
+  const y = v => 50 - 42 * Math.max(-1, Math.min(1, v));   // +1 near the top, −1 near the bottom
+  const box = $("forecast"), focused = box.contains(document.activeElement) ? document.activeElement.dataset.ply : null;
+  box.innerHTML = plies.map((i, t) =>
+    `<button class="slot${i === d ? " on" : ""}" data-ply="${i}" aria-pressed="${i === d}"
+      aria-label="Agent move ${t + 1}: forecast ${signed(values[t])}${adv ? `, advantage ${signed(adv[t])}` : ""}"><i class="dot" style="--y:${y(values[t])}%"></i></button>`).join("");
+  if (focused !== null) box.querySelector(`[data-ply="${focused}"]`)?.focus();
+  const slot = Math.min(box.clientWidth / Math.max(plies.length, 1), 88) / (box.clientWidth || 1) * 100;
+  $("line").setAttribute("points", values.map((v, t) => `${(t + .5) * slot},${y(v)}`).join(" "));
+  $("forecast-empty").hidden = plies.length > 0;
+  $("advantage-empty").hidden = !!adv;
+  const most = Math.max(1, ...(adv ?? []).map(Math.abs));
+  $("advantage").innerHTML = (adv ?? []).map((a, t) => {
+    const len = 42 * Math.abs(a) / most;
+    return `<div class="slot${plies[t] === d ? " on" : ""}"><i class="bar${a < 0 ? " neg" : ""}" style="--y:${50 - len}%;--len:${len}%"></i></div>`;
+  }).join("");
+
+  const t = plies.indexOf(d);
+  if (t < 0) { $("readout").textContent = ""; return; }
+  const v = values[t];
+  const mood = v > .5 ? "it expects to win" : v > .1 ? "it thinks it's ahead" : v < -.5 ? "it expects to lose"
+    : v < -.1 ? "it thinks it's behind" : "it sees an even game";
+  $("readout").textContent = `Agent move ${t + 1}: the forecast is ${signed(v)}, so ${mood}.` + (adv
+    ? ` The advantage is ${signed(adv[t])}: things went ${Math.abs(adv[t]) < .05 ? "about as expected" : adv[t] > 0 ? "better than expected, so training would make this move more likely" : "worse than expected, so training would make this move less likely"}.`
+    : "");
+}
+
+$("board").onclick = e => {
+  const col = e.target.closest(".col");
+  if (col && col.ariaDisabled !== "true" && !busy) play(+col.dataset.col);
+};
+$("forecast").onclick = e => { const s = e.target.closest(".slot"); if (s && !busy) look(+s.dataset.ply); };
+$("mask-on").onclick = () => { masked = true; if (data) render(); };
+$("mask-off").onclick = () => { masked = false; if (data) render(); };
+$("mode-play").onclick = () => { setMode("play"); newGame(); };
+$("mode-watch").onclick = () => { setMode("watch"); newGame(); };
+$("new").onclick = () => newGame();
+$("first").onchange = () => newGame();
+$("back").onclick = () => { view = null; refresh(); };
+$("next").onclick = next;
+$("finish").onclick = () => { finishing = true; next(); };
+$("example").onclick = () => { setMode("watch"); masked = false; $("first").checked = true; newGame([...FULL_COLUMN]); };
+$("step").oninput = refresh;
+$("seed").onchange = () => { $("step").max = steps().length - 1; refresh(); };
+
+(async () => {
+  try { agents = await (await fetch("/api/agents")).json(); }
+  catch { $("error").textContent = "Can't reach the agent. Start the Python server, then reload this page."; $("error").hidden = false; return; }
+  $("seed").innerHTML = Object.keys(agents).map(s => `<option value="${s}">seed ${s}</option>`).join("");
+  $("step").max = steps().length - 1;
+  $("step").value = steps().length - 1;
+  newGame();
+})();
+</script>
+</body>
+</html>

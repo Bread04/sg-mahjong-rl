@@ -551,7 +551,20 @@ A random opponent usually misses its winning move, so not blocking rarely costs 
 only learns what its opponent punishes.** An opponent that attacks would teach it to block; that is
 what self-play is for (Phase 4).
 
-### 4.6 Self-check
+### 4.6 See it for yourself
+
+```
+uv run python -m exercises.rl_basics.connect_four_ui
+```
+
+A local page where you play the agent and see its chances, the mask, the coach's forecast and each
+move's advantage. The practice slider swaps in younger copies of the agent on the same board.
+
+Press **Show a full column**. In that position all three trained agents put about 99% on a column
+that is full. The mask always caught illegal moves in training, so they never learned to avoid
+them: an agent trained with a mask needs its mask when it plays, too.
+
+### 4.7 Self-check
 
 <details><summary>1. The opponent wins right after your move. Which move gets the −1?</summary>
 
