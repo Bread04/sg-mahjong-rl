@@ -53,6 +53,36 @@ def test_no_clip_mode_gives_full_credit_however_far_it_moved() -> None:
     assert grad != 0.0
 
 
+def _coach_loss_and_grad(
+    pred: float, old: float, target: float, clip: float | None
+) -> tuple[float, float]:
+    p = torch.tensor([pred], requires_grad=True)
+    loss = PPO.value_loss(p, torch.tensor([old]), torch.tensor([target]), clip)
+    loss.backward()
+    assert p.grad is not None
+    return loss.item(), p.grad.item()
+
+
+def test_value_clip_stops_the_coach_after_a_small_correction() -> None:
+    # The coach said 0, the hand paid 32, and it has already moved to 1. That is past the 0.2 limit,
+    # so it stops learning from this hand although it is still 31 points wrong.
+    loss, grad = _coach_loss_and_grad(pred=1.0, old=0.0, target=32.0, clip=0.2)
+    assert loss == pytest.approx((32 - 0.2) ** 2)
+    assert grad == 0.0
+
+
+def test_without_value_clip_the_coach_keeps_learning() -> None:
+    loss, grad = _coach_loss_and_grad(pred=1.0, old=0.0, target=32.0, clip=None)
+    assert loss == pytest.approx(31.0**2)
+    assert grad != 0.0
+
+
+def test_value_clip_still_corrects_a_coach_that_moved_the_wrong_way() -> None:
+    loss, grad = _coach_loss_and_grad(pred=-1.0, old=0.0, target=32.0, clip=0.2)
+    assert loss == pytest.approx(33.0**2)
+    assert grad != 0.0
+
+
 def test_mask_gives_illegal_moves_zero_chance() -> None:
     # Hand holds tiles 0 and 2 only; tile 1 (the raw favourite) is illegal to discard.
     logits = torch.tensor([[1.0, 5.0, 1.0]])

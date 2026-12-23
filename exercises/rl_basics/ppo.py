@@ -1,6 +1,7 @@
 """Exercise 4: PPO-clip on LunarLander-v3. This is the algorithm you'll use for mahjong.
 
-Run:   uv run python -m exercises.rl_basics.ppo --seed 0 --mode full   (modes: full, no-clip)
+Run:   uv run python -m exercises.rl_basics.ppo --seed 0 --mode full   (modes: full, no-clip,
+       value-clip)
 Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
@@ -33,7 +34,6 @@ import numpy as np
 import torch
 from torch import nn
 from torch.distributions import Categorical
-from torch.nn import functional as F
 from torch.utils.tensorboard import SummaryWriter
 
 from exercises.rl_basics.reinforce import mlp
@@ -52,7 +52,7 @@ VF_COEF = 0.5
 MAX_GRAD_NORM = 0.5
 
 SOLVED = 200.0  # mean return over the last 100 games
-MODES = ("full", "no-clip")
+MODES = ("full", "no-clip", "value-clip")  # value-clip: ADR 0016
 
 
 def mask_logits(logits: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -103,6 +103,19 @@ def policy_loss(
     return -torch.min(ratio * adv, clipped).mean()
 
 
+def value_loss(
+    pred: torch.Tensor, old_pred: torch.Tensor, returns: torch.Tensor, clip: float | None
+) -> torch.Tensor:
+    """The coach's loss: squared error. With clip, a forecast that has moved more than `clip`
+    points toward the result stops learning from it (CleanRL's default; ours is None)."""
+    error = (pred - returns) ** 2
+    if clip is None:
+        return error.mean()
+    clipped = old_pred + (pred - old_pred).clamp(-clip, clip)  # at most `clip` points from before
+    # max = the pessimistic of the two, like the min in policy_loss.
+    return torch.max(error, (clipped - returns) ** 2).mean()
+
+
 def explained_variance(pred: torch.Tensor, returns: torch.Tensor) -> float:
     """The coach's report card: 1 = perfect forecasts, 0 = no better than guessing the average."""
     return (1 - (returns - pred).var() / returns.var()).item()
@@ -115,6 +128,7 @@ def update(
     clip: float | None,
     epochs: int = EPOCHS,
     minibatch: int = MINIBATCH,
+    value_clip: float | None = None,
 ) -> dict[str, float]:
     """STUDY: several passes over the rollout in shuffled piles. Returns the dashboard numbers."""
     n = len(batch["actions"])
@@ -131,7 +145,10 @@ def update(
             new_logp = dist.log_prob(batch["actions"][idx])
             adv = normalize(batch["advantages"][idx])  # per pile: grades on the same scale
             p_loss = policy_loss(new_logp, batch["logprobs"][idx], adv, clip)
-            v_loss = F.mse_loss(agent.value(batch["obs"][idx]), batch["returns"][idx])
+            v_pred, v_target = agent.value(batch["obs"][idx]), batch["returns"][idx]
+            # old_pred is only read when clipping, so callers that don't clip needn't supply it.
+            v_old = v_pred if value_clip is None else batch["values"][idx]
+            v_loss = value_loss(v_pred, v_old, v_target, value_clip)
             entropy = dist.entropy().mean()  # bonus for keeping options open
             loss = p_loss + VF_COEF * v_loss - ENT_COEF * entropy
             opt.zero_grad()
@@ -167,7 +184,8 @@ def train(seed: int, mode: str, total_steps: int, log_dir: str) -> float:
 
     agent = Agent(obs_dim, n_actions)
     opt = torch.optim.Adam(agent.parameters(), lr=LR)
-    clip = CLIP if mode == "full" else None
+    clip = None if mode == "no-clip" else CLIP
+    value_clip = CLIP if mode == "value-clip" else None
     writer = SummaryWriter(log_dir)
     recent: deque[float] = deque(maxlen=100)
     ep_return = np.zeros(N_ENVS)
@@ -221,10 +239,11 @@ def train(seed: int, mode: str, total_steps: int, log_dir: str) -> float:
             "logprobs": b_logprobs.reshape(-1),
             "advantages": torch.as_tensor(advantages.reshape(-1), dtype=torch.float32),
             "returns": torch.as_tensor(returns.reshape(-1), dtype=torch.float32),
+            "values": torch.as_tensor(values.reshape(-1), dtype=torch.float32),
         }
         # How well the coach forecast this rollout, measured before it studies it.
         ev = explained_variance(torch.as_tensor(values.reshape(-1)), batch["returns"].double())
-        stats = update(agent, opt, batch, clip)
+        stats = update(agent, opt, batch, clip, value_clip=value_clip)
 
         mean100 = float(np.mean(recent)) if recent else 0.0
         writer.add_scalar("mean_return_100", mean100, step)
