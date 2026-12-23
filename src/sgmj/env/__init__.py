@@ -2,7 +2,7 @@
 
 Planned modules (you write these; port rules from the old repo as a reference):
     tiles.py     tile encoding (done)
-    wall.py      seeded wall + dead wall, bonus-tile replacement
+    wall.py      seeded wall, deal, bonus-tile replacement (done)
     hand.py      win detection, shanten
     scoring.py   tai / fan counting and payouts
     game.py      pure game state machine (no RL concepts)
