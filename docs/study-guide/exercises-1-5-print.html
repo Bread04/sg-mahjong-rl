@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Teaching a computer Mahjong: Exercises 1–3</title>
-<!-- Source of exercises-1-3.pdf. Regenerate (Windows):
-     msedge --headless --no-pdf-header-footer --print-to-pdf=exercises-1-3.pdf exercises-1-3-print.html -->
+<title>Teaching a computer Mahjong: Exercises 1–5</title>
+<!-- Source of exercises-1-5.pdf. Regenerate (Windows):
+     msedge --headless --no-pdf-header-footer --print-to-pdf=exercises-1-5.pdf exercises-1-5-print.html -->
 <style>
   @page { size: A4; margin: 16mm 15mm; }
   :root {
@@ -56,16 +56,17 @@
   .big-q { font-size: 13pt; margin: 4px 0; }
   .num { font-variant-numeric: tabular-nums; }
   table.compact { font-size: 8.8pt; }
-  table.compact td, table.compact th { padding: 2.5px 6px; }
+  table.compact td, table.compact th { padding: 1.5px 6px; }
+  .check .box { padding: 6px 12px; margin: 6px 0; font-size: 9.5pt; }
 </style>
 </head>
 <body>
 
 <!-- ============================== COVER ============================== -->
 <section class="page cover">
-  <div class="kicker">merjong · study guide · Exercises 1–3</div>
+  <div class="kicker">merjong · study guide · Exercises 1–5</div>
   <h1>Teaching a computer to play Mahjong</h1>
-  <p class="lead">What we built in the first three exercises, the reinforcement-learning ideas behind
+  <p class="lead">What we built in the first five exercises, the reinforcement-learning ideas behind
   them, and what each one means for Mahjong. Written for someone who has never heard of
   reinforcement learning.</p>
 
@@ -91,6 +92,8 @@
     <li>Exercise 1: who deserves the credit?</li>
     <li>Exercise 2: learning habits (REINFORCE)</li>
     <li>Exercise 3: putting a price on every move (DQN)</li>
+    <li>Exercise 4: steady learning (PPO)</li>
+    <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
     <li>Glossary</li>
     <li>Check yourself</li>
@@ -124,7 +127,7 @@
     <div class="card"><h4>2. Learning</h4>Given that credit, how do I actually change my habits?
     <span class="muted">→ Exercise 2</span></div>
     <div class="card"><h4>3. Stability</h4>How do I keep learning from going off the rails?
-    <span class="muted">→ Exercise 3</span></div>
+    <span class="muted">→ Exercises 3 and 4</span></div>
   </div>
 
   <h3>The hard part: rewards come late, and luck is loud</h3>
@@ -132,9 +135,9 @@
   15 more turns, then win +8. Was the <span class="tile">🀄</span> discard good? Maybe. Or maybe you
   won <i>despite</i> it, because a lucky tile came off the wall. A computer has to work this out from
   nothing but the final score, over thousands of hands.</div>
-  <p>Everything in the three exercises is a tool for this problem: spreading the credit fairly
+  <p>The first four exercises are all tools for this problem: spreading the credit fairly
   (Exercise 1), turning credit into better habits (Exercise 2), and doing it without the learning
-  spiralling out of control (Exercise 3).</p>
+  spiralling out of control (Exercises 3 and 4). Exercise 5 adds rules and an opponent.</p>
 </section>
 
 <!-- ============================== 2. WHY SMALL GAMES ============================== -->
@@ -493,9 +496,151 @@
   and <b>confidence intervals</b>, which is why a result only goes in the README with one.</div>
 </section>
 
-<!-- ============================== 6. MAHJONG ============================== -->
+<!-- ============================== 6. EXERCISE 4 ============================== -->
 <section class="page">
-  <div class="kicker">Part 6</div>
+  <div class="kicker">Part 6 · Exercise 4, in one page</div>
+  <h2>Steady learning: PPO</h2>
+  <p class="big-q"><b>Question:</b> Exercises 2 and 3 kept collapsing after doing well. Can we stop one
+  lucky game from rewriting the whole style?</p>
+
+  <h3>Two learners: the player and the coach</h3>
+  <div class="grid2">
+    <div class="card"><h4>The player (actor)</h4>Picks the move. It has odds for each one and rolls the
+    dice, like Exercise 2.</div>
+    <div class="card"><h4>The coach (critic)</h4>Never plays. It only forecasts "how well is this
+    going?", so each move can be judged as better or worse than expected.</div>
+  </div>
+
+  <h3>The new idea: the clip, a speed limit on change</h3>
+  <p>After playing a batch of games, the player studies them. If a move turned out well, its chance goes
+  up, but it stops being pushed once it has changed by about <b>20%</b> in one study session.</p>
+  <div class="flow">
+    <div class="step">play<small>many games at once</small></div><div class="arrow">→</div>
+    <div class="step">score<small>better than expected?</small></div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">study, with the clip<small>at most about ±20%</small></div><div class="arrow">→</div>
+    <div class="step">throw the games away<small>and play new ones</small></div>
+  </div>
+  <div class="mj"><b>For Mahjong:</b> one lucky win with a strange discard shouldn't turn that discard
+  into a habit overnight. The clip says "a little more, then let's see more hands".</div>
+
+  <h3>Result: LunarLander, landing a small spacecraft softly</h3>
+  <table>
+    <tr><th>Version</th><th>What happened (3 seeds)</th></tr>
+    <tr><td><b>PPO with the clip</b></td><td><span class="ok">Solved 3 of 3</span> with 2 million steps of practice. Slow and steady.</td></tr>
+    <tr><td><b>Without the clip</b></td><td>About twice as fast on 2 seeds, but the third fell to −703, far worse than random play (about −200). 2 of 3 solved with 1 million steps.</td></tr>
+  </table>
+  <div class="key"><b>Exercise 4 in one sentence:</b> learn habits with a coach for fair grades, and limit
+  how much any habit can change at once. This is the recipe we'll use for Mahjong.</div>
+</section>
+
+<!-- ============================== 7. EXERCISE 5 ============================== -->
+<section class="page">
+  <div class="kicker">Part 7 · Exercise 5</div>
+  <h2>No illegal moves: action masking</h2>
+  <p class="big-q"><b>Question:</b> can PPO play a real two-player game, where some moves aren't
+  allowed and an opponent answers back?</p>
+
+  <h3>The practice game: Connect Four</h3>
+  <p>Drop pieces into 7 columns; the first to get four in a row wins. It has two things CartPole and
+  LunarLander don't, and Mahjong does:</p>
+  <div class="grid2">
+    <div class="card"><h4>Illegal moves</h4>You can't drop a piece into a full column.
+    <span class="muted">In Mahjong, you can't discard a tile you don't hold.</span></div>
+    <div class="card"><h4>An opponent</h4>Their reply can end the game right after your move.
+    <span class="muted">In Mahjong, someone can win on the tile you just threw.</span></div>
+  </div>
+
+  <h3>Idea 1: the mask</h3>
+  <p>Before the dice are rolled, every illegal move is set to <b>0%</b>, and the rest are scaled up to
+  100%. This is a real position from our trained agent. Column 4 is full:</p>
+  <svg viewBox="0 0 640 160" width="100%" role="img" aria-label="Before the mask the full column 4 has 99 percent; after the mask it has 0 and column 5 has 71 percent">
+    <text x="169" y="18" text-anchor="middle" font-size="13" font-weight="700">before the mask</text>
+    <text x="479" y="18" text-anchor="middle" font-size="13" font-weight="700">after the mask</text>
+    <line x1="36" y1="120" x2="300" y2="120" stroke="#999"/><line x1="346" y1="120" x2="610" y2="120" stroke="#999"/>
+    <rect x="40" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="54" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="54" y="152" text-anchor="middle" font-size="11" fill="#666">1</text><rect x="78" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="92" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="92" y="152" text-anchor="middle" font-size="11" fill="#666">2</text><rect x="116" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="130" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="130" y="152" text-anchor="middle" font-size="11" fill="#666">3</text><rect x="154" y="35.8" width="28" height="84.2" rx="2" fill="none" stroke="#dc3c3d" stroke-width="2" stroke-dasharray="4 3"/><text x="168" y="136" text-anchor="middle" font-size="11" font-weight="700">99%</text><text x="168" y="152" text-anchor="middle" font-size="11" fill="#666">4</text><rect x="192" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="206" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="206" y="152" text-anchor="middle" font-size="11" fill="#666">5</text><rect x="230" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="244" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="244" y="152" text-anchor="middle" font-size="11" fill="#666">6</text><rect x="268" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="282" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="282" y="152" text-anchor="middle" font-size="11" fill="#666">7</text><rect x="350" y="111.5" width="28" height="8.5" rx="2" fill="#257de0"/><text x="364" y="136" text-anchor="middle" font-size="11" font-weight="700">10%</text><text x="364" y="152" text-anchor="middle" font-size="11" fill="#666">1</text><rect x="388" y="111.5" width="28" height="8.5" rx="2" fill="#257de0"/><text x="402" y="136" text-anchor="middle" font-size="11" font-weight="700">10%</text><text x="402" y="152" text-anchor="middle" font-size="11" fill="#666">2</text><rect x="426" y="113.2" width="28" height="6.8" rx="2" fill="#257de0"/><text x="440" y="136" text-anchor="middle" font-size="11" font-weight="700">8%</text><text x="440" y="152" text-anchor="middle" font-size="11" fill="#666">3</text><rect x="464" y="118.0" width="28" height="2.0" rx="2" fill="none" stroke="#dc3c3d" stroke-width="2" stroke-dasharray="4 3"/><text x="478" y="136" text-anchor="middle" font-size="11" font-weight="700">0%</text><text x="478" y="152" text-anchor="middle" font-size="11" fill="#666">4</text><rect x="502" y="59.7" width="28" height="60.3" rx="2" fill="#257de0"/><text x="516" y="136" text-anchor="middle" font-size="11" font-weight="700">71%</text><text x="516" y="152" text-anchor="middle" font-size="11" fill="#666">5</text><rect x="540" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="554" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="554" y="152" text-anchor="middle" font-size="11" fill="#666">6</text><rect x="578" y="118.0" width="28" height="2.0" rx="2" fill="#257de0"/><text x="592" y="136" text-anchor="middle" font-size="11" font-weight="700">&lt;1%</text><text x="592" y="152" text-anchor="middle" font-size="11" fill="#666">7</text>
+    <text x="323" y="84" text-anchor="middle" font-size="20" fill="#666">→</text>
+  </svg>
+
+  <h3>Idea 2: one step is my move <i>and</i> their reply</h3>
+  <p>Win = <b>+1</b>, loss = <b>−1</b>, everything else 0. If the opponent wins on their reply, the −1
+  goes on the agent's <b>last move</b>, because that was its last chance to block.</p>
+  <div class="mj"><b>Mahjong example.</b> You throw a tile and someone wins on it. If nobody told you that
+  you paid for it, you'd keep throwing dangerous tiles.</div>
+
+  <div class="key"><b>The locked door.</b> Why does it still want the full column after 500,000 practice
+  moves? The mask is like a lock on a door. The agent never gets through, so it never gets a −1 for
+  trying, and never learns to stop wanting to. An agent trained with a mask needs its mask when it plays,
+  too.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 7 · Exercise 5 (continued)</div>
+  <h2>It wins 97% of games, and still can't defend</h2>
+
+  <h3>The test</h3>
+  <p>Each agent played 1,000 new games against an opponent that moves randomly. The brackets are 95%
+  confidence intervals: where the true win rate probably is.</p>
+  <table class="num">
+    <tr><th>Version</th><th>seed 0</th><th>seed 1</th><th>seed 2</th></tr>
+    <tr><td><b>With the mask</b></td><td>97.4% <span class="muted">(96.2–98.2)</span></td><td>97.1% <span class="muted">(95.9–98.0)</span></td><td>98.5% <span class="muted">(97.5–99.1)</span></td></tr>
+    <tr><td><b>Without the mask</b></td><td>97.7% <span class="muted">(96.6–98.5)</span></td><td>97.5% <span class="muted">(96.3–98.3)</span></td><td>97.2% <span class="muted">(96.0–98.1)</span></td></tr>
+  </table>
+  <p><span class="ok">Target met</span> (above 90%) on 3 of 3 seeds. The mask made no clear difference to
+  the score here, because columns rarely fill up. Without it, an illegal move lost the game, and each
+  agent made about 1,000 of them before mostly learning to stop.</p>
+
+  <h3>Then we played against it</h3>
+  <p>It didn't defend at all. The numbers agreed:</p>
+  <table>
+    <tr><th>Situation</th><th>Plays the right move</th></tr>
+    <tr><td>It can win right now</td><td class="ok">about 92%</td></tr>
+    <tr><td>The opponent is about to win</td><td><span class="no">10–15%</span>, no better than guessing</td></tr>
+  </table>
+  <p><b>Why?</b> A random opponent with three in a row usually misses the winning move. Ignoring the
+  danger almost never cost the agent a game, so there was almost nothing to learn from.</p>
+
+  <div class="key"><b>A high win rate isn't the same as playing well.</b> A score only means something
+  together with <i>who</i> it was scored against.</div>
+
+  <h3>See inside it yourself</h3>
+  <p>A local page lets you play the agent, switch the mask on and off, watch the coach's forecast, and
+  swap in younger copies of the agent:</p>
+  <div class="box"><code>uv run python -m exercises.rl_basics.connect_four_ui</code></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 7 · Exercise 5 (continued)</div>
+  <h2>Can a tougher opponent teach it to block?</h2>
+  <p class="big-q"><b>Prediction:</b> "An opponent that attacks aggressively will cause it to block."</p>
+  <p>We changed one thing only, the practice opponent, and tried two:</p>
+  <table>
+    <tr><th style="width:18%">Opponent</th><th>How it plays</th><th style="width:20%">Threats per 100 games</th><th style="width:24%">Blocks it</th></tr>
+    <tr><td><b>Attacker</b></td><td>Randomly, but never misses a winning move</td><td>about 7</td><td>10% → 21%: barely better</td></tr>
+    <tr><td><b>Builder</b></td><td>Keeps extending its longest line, and takes its wins</td><td>about 49</td><td class="ok">0.2% → 77%: it learned</td></tr>
+  </table>
+  <p>The attacker <b>finished</b> attacks but didn't <b>build</b> them, so danger stayed rare. A lesson has
+  to be <b>punished</b> and <b>common</b>. With the builder it was both, and the prediction came true.</p>
+
+  <h3>The catch</h3>
+  <svg viewBox="0 0 640 230" width="100%" role="img" aria-label="Agents that practised against the builder block it 77 percent of the time instead of 0.2, block a random player 21 percent instead of 12, and beat a random player 83 percent of the time instead of 98">
+    <line x1="45" y1="170" x2="640" y2="170" stroke="#999"/>
+    <rect x="60" y="169.8" width="70" height="2.0" rx="4" fill="#257de0"/><text x="95" y="162.8" text-anchor="middle" font-size="13" font-weight="700">0.2%</text><text x="95" y="187" text-anchor="middle" font-size="11">random</text><text x="95" y="202" text-anchor="middle" font-size="10.5" fill="#666">0–1%</text><rect x="155" y="77.7" width="70" height="92.3" rx="4" fill="#f47230"/><text x="190" y="70.7" text-anchor="middle" font-size="13" font-weight="700">77%</text><text x="190" y="187" text-anchor="middle" font-size="11">builder</text><text x="190" y="202" text-anchor="middle" font-size="10.5" fill="#666">62–92%</text><text x="142" y="24" text-anchor="middle" font-size="12.5" font-weight="700">Blocks the builder</text><rect x="265" y="155.2" width="70" height="14.8" rx="4" fill="#257de0"/><text x="300" y="148.2" text-anchor="middle" font-size="13" font-weight="700">12%</text><text x="300" y="187" text-anchor="middle" font-size="11">random</text><text x="300" y="202" text-anchor="middle" font-size="10.5" fill="#666">10–14%</text><rect x="360" y="144.8" width="70" height="25.2" rx="4" fill="#f47230"/><text x="395" y="137.8" text-anchor="middle" font-size="13" font-weight="700">21%</text><text x="395" y="187" text-anchor="middle" font-size="11">builder</text><text x="395" y="202" text-anchor="middle" font-size="10.5" fill="#666">20–22%</text><text x="347" y="24" text-anchor="middle" font-size="12.5" font-weight="700">Blocks a random player</text><rect x="470" y="52.8" width="70" height="117.2" rx="4" fill="#257de0"/><text x="505" y="45.8" text-anchor="middle" font-size="13" font-weight="700">98%</text><text x="505" y="187" text-anchor="middle" font-size="11">random</text><text x="505" y="202" text-anchor="middle" font-size="10.5" fill="#666">97–99%</text><rect x="565" y="70.4" width="70" height="99.6" rx="4" fill="#f47230"/><text x="600" y="63.4" text-anchor="middle" font-size="13" font-weight="700">83%</text><text x="600" y="187" text-anchor="middle" font-size="11">builder</text><text x="600" y="202" text-anchor="middle" font-size="10.5" fill="#666">81–85%</text><text x="552" y="24" text-anchor="middle" font-size="12.5" font-weight="700">Beats a random player</text>
+    <text x="45" y="224" font-size="10.5" fill="#666">Under each bar: who the agent practised against, and the range over 3 seeds.</text>
+  </svg>
+  <p>The new agent got <b>worse</b> at beating a random player, and still blocks only about 1 in 5 of a
+  random player's threats. It learned to beat <b>that opponent</b>, not to defend in general. This is
+  <b>overfitting to an opponent</b>.</p>
+  <div class="mj"><b>For Mahjong:</b> if you only ever play your uncle, you learn exactly how he plays.
+  Then you sit down with strangers and your habits don't fit. So our Mahjong player will practise against
+  a <b>league</b>: many opponents with different styles, including copies of itself.</div>
+
+  <div class="key"><b>Exercise 5 in one sentence:</b> ban illegal moves with a mask, and remember that the
+  agent only learns from what actually happens to it, against the opponents it actually meets.</div>
+</section>
+
+<!-- ============================== 8. MAHJONG ============================== -->
+<section class="page">
+  <div class="kicker">Part 8</div>
   <h2>What all of this means for Mahjong</h2>
 
   <table>
@@ -506,7 +651,9 @@
     <tr><td><b>Keep exploring</b></td><td>Ex 2: the snowball to "always push right"</td><td>A player who never tries other discards can't find out they're better.</td></tr>
     <tr><td><b>Don't chase a moving target</b></td><td>Ex 3: prices ran away to 152</td><td>Learning from your own guesses needs something held still.</td></tr>
     <tr><td><b>Stale experience misleads</b></td><td>Ex 3: fresher moves did better</td><td>Opponents and our own play keep changing; last month's hands go stale.</td></tr>
-    <tr><td><b>Big swings wreck progress</b></td><td>Ex 2 raw run and Ex 3 collapses</td><td>One lucky hand mustn't rewrite the whole style.</td></tr>
+    <tr><td><b>Big swings wreck progress</b></td><td>Ex 2 raw run and Ex 3 collapses</td><td>One lucky hand mustn't rewrite the whole style. PPO's clip (Ex 4) limits each change.</td></tr>
+    <tr><td><b>Ban illegal moves</b></td><td>Ex 5: 99% on a full column</td><td>Only tiles you hold can be discarded: mask in training <i>and</i> in play.</td></tr>
+    <tr><td><b>Practise against variety</b></td><td>Ex 5: beat the builder, lost to random more often</td><td>One opponent style teaches one narrow skill. Use a league.</td></tr>
     <tr><td><b>Many seeds, honest error bars</b></td><td>Ex 3: 2/3 vs 1/3 is a coin toss</td><td>Mahjong is far luckier: claims need thousands of hands and confidence intervals.</td></tr>
   </table>
 
@@ -518,9 +665,7 @@
     be worth very different amounts.</div>
     <div class="card"><h4>Huge luck</h4>Prices learned from single noisy hands are unreliable.</div>
   </div>
-  <p>So the Mahjong player will use <b>PPO</b> (Exercise 4): back to habits, like Exercise 2, with a
-  value "coach" for fair grades, plus a limit on how much any habit can change per study session.
-  That limit is the cure for the collapses seen in Exercises 2 and 3.</p>
+  <p>So the Mahjong player will use <b>PPO</b> (Exercise 4) with a <b>mask</b> (Exercise 5).</p>
 
   <h3>The road so far</h3>
   <div class="flow">
@@ -528,22 +673,25 @@
     <div class="step">Ex 2<small>habits + baseline</small></div><div class="arrow">→</div>
     <div class="step">Ex 3<small>prices + stability</small></div><div class="arrow">→</div>
     <div class="step">Ex 4<small>PPO</small></div><div class="arrow">→</div>
-    <div class="step">Ex 5<small>illegal-move masking</small></div><div class="arrow">→</div>
+    <div class="step">Ex 5<small>masking + opponents</small></div><div class="arrow">→</div>
     <div class="step" style="border-color:#f47230">Mahjong <span class="tile">🀄</span></div>
   </div>
 </section>
 
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
-  <div class="kicker">Part 7</div>
+  <div class="kicker">Part 9</div>
   <h2>Glossary</h2>
   <table class="compact">
     <tr><th style="width:21%">Term</th><th>Plain meaning, with a Mahjong example where it helps</th></tr>
+    <tr><td><b>Action mask</b></td><td>Gives illegal moves a 0% chance before choosing: you can't discard a tile you don't hold (Ex 5).</td></tr>
+    <tr><td><b>Actor and critic</b></td><td>The player, who picks moves, and the coach, who forecasts how well it's going (Ex 4).</td></tr>
     <tr><td><b>Advantage</b></td><td>Better or worse than expected: what happened − what the value guessed.</td></tr>
     <tr><td><b>Agent</b></td><td>The player being trained.</td></tr>
     <tr><td><b>Ablation</b></td><td>Removing one part to see what it was for.</td></tr>
     <tr><td><b>Baseline</b></td><td>The "usual" score that results are compared against (Ex 2).</td></tr>
     <tr><td><b>Bootstrapping</b></td><td>Using your own guess as part of the answer ("the rest of this hand is worth about +4").</td></tr>
+    <tr><td><b>Clip</b></td><td>PPO's speed limit: a move's chance stops being pushed after changing about 20% in one study session.</td></tr>
     <tr><td><b>Confidence interval</b></td><td>A range that probably contains the true answer: "wins 55% ± 3%", not "won 4 of 7 tonight".</td></tr>
     <tr><td><b>Credit assignment</b></td><td>Working out which moves deserve credit for a result that came later.</td></tr>
     <tr><td><b>Deadly triad</b></td><td>Bootstrapping + learning from old moves + a neural network: together they can spiral out of control.</td></tr>
@@ -557,16 +705,20 @@
     <tr><td><b>Exploration</b></td><td>Trying moves that aren't your favourite, to learn whether they're better.</td></tr>
     <tr><td><b>GAE (λ)</b></td><td>Adds up surprises, shrinking later ones; λ dials between "trust the guess" and "trust what happened".</td></tr>
     <tr><td><b>Gradient / knob push</b></td><td>For each knob, which way to turn it to do better.</td></tr>
+    <tr><td><b>League</b></td><td>A group of varied opponents to practise against, so no single style is overlearned.</td></tr>
     <tr><td><b>Learning rate</b></td><td>How big each knob turn is. Too big: overreact to one hand. Too small: never change.</td></tr>
     <tr><td><b>Neural network</b></td><td>A machine with thousands of adjustable knobs that turns numbers in into numbers out.</td></tr>
     <tr><td><b>Normalise</b></td><td>Rescale to average 0, spread 1: every batch graded on the same scale.</td></tr>
+    <tr><td><b>Overfitting to an opponent</b></td><td>Getting good at beating one style and worse against others (Ex 5).</td></tr>
     <tr><td><b>Policy</b></td><td>The agent's habits: odds for each move in each situation.</td></tr>
+    <tr><td><b>PPO</b></td><td>Learns habits with a coach and a clip (Ex 4). Our choice for Mahjong.</td></tr>
     <tr><td><b>Q-value</b></td><td>The price of a move: points expected if I make it and play well afterwards.</td></tr>
     <tr><td><b>REINFORCE</b></td><td>Make moves likelier when things went better than usual (Ex 2).</td></tr>
     <tr><td><b>Replay buffer</b></td><td>A notebook of old moves, studied at random.</td></tr>
     <tr><td><b>Return</b></td><td>All the (discounted) points that came after a move.</td></tr>
     <tr><td><b>Reward</b></td><td>Points the game gives after an action.</td></tr>
     <tr><td><b>Seed</b></td><td>Fixes the luck of a run, like the order of the wall shuffle.</td></tr>
+    <tr><td><b>Self-play</b></td><td>The opponent is a copy of the agent, so it improves as the agent does.</td></tr>
     <tr><td><b>State</b></td><td>What the agent can see: hand, discards, melds.</td></tr>
     <tr><td><b>Surprise (TD error, δ)</b></td><td>What one move gave, minus what was expected.</td></tr>
     <tr><td><b>Target network</b></td><td>A frozen copy that writes the answer key, so it doesn't move with every lesson.</td></tr>
@@ -576,8 +728,8 @@
 </section>
 
 <!-- ============================== 8. SELF CHECK ============================== -->
-<section class="page">
-  <div class="kicker">Part 8</div>
+<section class="page check">
+  <div class="kicker">Part 10</div>
   <h2>Check yourself</h2>
   <p>Try each one before reading the answer.</p>
 
@@ -613,9 +765,24 @@
   <span class="muted">Answer: any two of: opponents keep changing (prices go stale), hidden tiles
   (the same visible table has very different worth), and huge luck (single hands give noisy prices).</span></div>
 
-  <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 and
-  2026-12-22), ADRs 0004–0008, and the training runs in <code>runs/</code>. The glossary and
-  Exercise 4 continue in <code>docs/study-guide/study-guide.md</code>.</p>
+  <div class="box"><b>9.</b> What does PPO's clip protect against?<br>
+  <span class="muted">Answer: one lucky or unlucky batch rewriting the whole style. Without it, one
+  LunarLander seed fell to −703.</span></div>
+
+  <div class="box"><b>10.</b> The opponent wins right after your move. Which move gets the −1?<br>
+  <span class="muted">Answer: your last one. It was your last chance to block.</span></div>
+
+  <div class="box"><b>11.</b> After 500,000 practice moves, why does the agent still want a full column?<br>
+  <span class="muted">Answer: the mask always stopped it, so it never played there, never got a −1, and had
+  nothing to learn from. The mistake was never made.</span></div>
+
+  <div class="box"><b>12.</b> Why did practising against the builder make it worse against a random player?<br>
+  <span class="muted">Answer: it overfitted. It learned that one opponent's style instead of defence in
+  general.</span></div>
+
+  <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
+  2026-12-23), ADRs 0004–0015, and the training runs in <code>runs/</code>. Exercises 4 and
+  5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 
 </body>

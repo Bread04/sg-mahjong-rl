@@ -1,8 +1,8 @@
 # merjong study guide
 
 Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
-[`index.html`](index.html), and as a printable PDF for beginners in
-[`exercises-1-3.pdf`](exercises-1-3.pdf). From Exercise 4 on, the guide lives here (ADR 0010).
+[`index.html`](index.html). From Exercise 4 on, the guide lives here (ADR 0010). A printable PDF for
+beginners covers Exercises 1–5: [`exercises-1-5.pdf`](exercises-1-5.pdf).
 
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
@@ -197,6 +197,7 @@ habit can change per study session. See Part 3.
 | **Vectorised envs** | Many copies of the game running side by side | Playing 16 tables at once |
 | **Action masking** | Give illegal moves zero chance before choosing | You can't discard a tile you don't hold |
 | **Self-play** | The opponent is a copy of the agent, so it improves as the agent does (Phase 4) | Practising against yourself, one week older |
+| **Overfitting to an opponent** | Getting good at beating one style and worse against others | You learn to beat your uncle, then lose to strangers |
 | **Ablation** | Remove one part, to see what it was for | Play without the clip, see what breaks |
 | **Reproducible** | Same seed, same result | Re-run a strange result exactly, to investigate it |
 | **Confidence interval** | A range that probably holds the true answer | "Wins 55% ± 3%", not "won 4 of 7 tonight" |
@@ -551,7 +552,38 @@ A random opponent usually misses its winning move, so not blocking rarely costs 
 only learns what its opponent punishes.** An opponent that attacks would teach it to block; that is
 what self-play is for (Phase 4).
 
-### 4.6 Self-check
+**We tried to fix it (ADR 0014).** We swapped in an opponent that never misses a winning move. Blocking
+against it only rose from about 10% to 21%. That opponent finishes attacks but doesn't build them,
+so it threatened only about 7 times per 100 games. A lesson has to be *punished* and *common*.
+
+**Then we made threats common (ADR 0015).** A *builder* keeps extending its longest line. It threatened
+about 49 times per 100 games, and the agents that practised on it learned to block it:
+
+```
+   blocks the builder        practised vs random   0-1%
+                             practised vs builder  ████████████████  62-92%
+   beats a random player     practised vs random   ███████████████████  97-99%
+                             practised vs builder  ████████████████     81-85%  ← got worse
+```
+
+They learned *that opponent*, not defence in general: they block only about 1 in 5 of a random
+player's threats. That is **overfitting to an opponent**, and it is why Phase 4 uses a *league* of
+varied opponents.
+
+### 4.6 See it for yourself
+
+```
+uv run python -m exercises.rl_basics.connect_four_ui
+```
+
+A local page where you play the agent and see its chances, the mask, the coach's forecast and each
+move's advantage. The practice slider swaps in younger copies of the agent on the same board.
+
+Press **Show a full column**. In that position all three trained agents put about 99% on a column
+that is full. The mask always caught illegal moves in training, so they never learned to avoid
+them: an agent trained with a mask needs its mask when it plays, too.
+
+### 4.7 Self-check
 
 <details><summary>1. The opponent wins right after your move. Which move gets the −1?</summary>
 
