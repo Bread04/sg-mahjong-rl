@@ -33,6 +33,7 @@ Each session also practises one software-engineering or git skill, tied to that 
 
 - Every change lands through a branch and a pull request with green CI. CI (`.github/workflows/ci.yml`) is the definition of done: run the same checks locally.
 - A result enters the README only with a confidence interval from `sgmj.eval`.
+- The rules PDF is the authority on Mahjong rules (ADR 0019): where v1 disagrees with it, the PDF wins. Its optional rules are off unless the owner turns one on. The owner's copy is `C:\Users\Admin\OneDrive\Desktop\rl-mlmahjong\sg-mahjong-rl\Singapore_Mahjong.Rules.en (2).pdf`.
 - v1 (`C:\Users\Admin\OneDrive\Desktop\MJ ML Project`) is the reference engine for differential testing. Its docs overstate what its code does, so verify claims by running it. The v1 lessons this rewrite must not repeat are in `docs/roadmap.md`.
 
 ## Gotchas

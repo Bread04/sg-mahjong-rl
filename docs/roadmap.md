@@ -5,7 +5,7 @@ Each phase has an exit criterion. Don't start the next phase until it's met.
 | Phase | Goal | Exit criterion | Est. |
 |---|---|---|---|
 | 0 | RL fundamentals: REINFORCE, DQN, PPO from scratch | All `exercises/` targets hit, 3 seeds each; PPO diffed against CleanRL in the journal | 2–3 wk |
-| 1 | Rules engine + PettingZoo AEC env with action masks | Differential test vs. old engine agrees on 10k seeded games; property tests pass; throughput ≥ 100k hands/hr on 12 threads | 3–4 wk |
+| 1 | Rules engine + PettingZoo AEC env with action masks | Differential test vs. old engine on 10k seeded games: every disagreement explained by the rules PDF (ADR 0019); property tests pass; throughput ≥ 100k hands/hr on 12 threads | 3–4 wk |
 | 2 | Baselines + duplicate-play evaluation harness | Greedy beats random with a 95% CI that excludes zero | 1 wk |
 | 3 | Behaviour cloning from the rule bot | BC agent within CI of the rule bot | 1–2 wk |
 | 4 | PPO self-play, league, oracle guiding | Beats the rule bot significantly; ablation table for ≥ 3 design choices | 4–8 wk |
