@@ -11,6 +11,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 5: How the exercises build on each other](#part-5-how-the-exercises-build-on-each-other)
 - [Part 6: Phase 1, the tiles and the wall](#part-6-phase-1-the-tiles-and-the-wall)
 - [Part 7: Phase 1, reading a hand](#part-7-phase-1-reading-a-hand)
+- [Part 8: Phase 1, scoring and reward design](#part-8-phase-1-scoring-and-reward-design)
 
 ---
 
@@ -851,4 +852,90 @@ No. Winds and dragons only make sets of identical tiles.
 <details><summary>3. Why not check against v1 only?</summary>
 
 It has bugs, so matching it perfectly would mean copying them.
+</details>
+
+---
+
+## Part 8: Phase 1, scoring and reward design
+
+`src/sgmj/env/scoring.py` counts the points of a winning hand and works out who pays. The choices are in
+[ADR 0020](../decisions/0020-scoring.md).
+
+### 8.1 Reward design: you get what you pay for
+
+```
+   you choose the score  →  the AI plays many hands  →  it does more of what scored
+          ▲                                                        │
+          └──────────── wrong habits? the score was wrong ─────────┘
+```
+
+Two plans, with made-up numbers and ignoring losses:
+
+```
+                  chance to win   pays    reward "win = 1"    reward = money
+   cheap, fast         50%         $4        0.5  ← picks        $2.00
+   big, slow           20%        $32        0.2                 $6.40  ← picks
+```
+
+Money teaches speed, hand value and defence together, because it is the real goal. Its weakness: most of it
+only arrives at the end of the hand. **Potential-based reward shaping** adds "warmer, colder" hints safely:
++1 for getting closer and −1 for moving away, so going back and forth earns nothing.
+
+Our plan is to start with money and test hints only if learning is too slow (Phase 4).
+
+### 8.2 From points to money
+
+```
+   points             1     2     3     4     5 (limit)
+   normal payment    $1    $2    $4    $8   $16
+
+   win on a discard:  discarder pays double, the other two pay normal
+   self-drawn win:    all three pay double
+   0 points:          not allowed to win
+```
+
+### 8.3 The receipt
+
+`score()` returns every reason with its points, for example
+`{"dragon triplets": 1, "half flush": 2, "animals": 1}`. `total_points()` adds them up and stops at 5.
+
+If a hand can be split into sets in several ways, the split worth the most is used:
+
+```
+   1b1b1b 2b2b2b 3b3b3b + 2k3k4k + 5c5c
+     as triplets:   3 triplets + 1 sequence      → 0
+     as sequences:  1b2b3b three times + 2k3k4k  → sequence hand, 4  ← used
+```
+
+### 8.4 The code, mapped
+
+| Code | In plain words |
+|---|---|
+| `Win` | everything about the win: tiles, sets on the table, bonus tiles, winds, how it was won |
+| `_splits` | every way to read the hand as four sets and a pair |
+| `score` | the receipt for the best split |
+| `win_payments` | who pays what for the win |
+| `bonus_payment` | instant money for cat + rat, rooster + centipede, your own flower pair, or a full set |
+
+### 8.5 What the checks showed
+
+On 17,882 random winning hands, 16,734 got the same points as v1 and 1,148 differed. Repairing v1's known
+mistakes, or applying a rule from the PDF, explained every one. Payments were checked against the PDF's
+table, not against v1.
+
+### 8.6 Self-check
+
+<details><summary>1. You win a 3-point hand on a discard. Who pays what?</summary>
+
+The discarder pays $8 and the other two pay $4 each. You get $16.
+</details>
+
+<details><summary>2. Same hand, but you draw the tile yourself?</summary>
+
+All three pay $8, so you get $24. If you never took a discard, there is also 1 extra point.
+</details>
+
+<details><summary>3. Why not reward the AI with "win = 1"?</summary>
+
+It couldn't tell a cheap win from a big one, so it would always rush.
 </details>

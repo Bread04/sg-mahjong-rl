@@ -351,3 +351,19 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 - Why not change our code to match v1? I didn't understand at first. After the homework example, I decided to follow the rules PDF completely (ADR 0019).
 
 **Next:** `scoring.py`, following the PDF.
+
+## 2026-12-23: Scoring and reward design
+**Question / hypothesis:** How does a winning hand turn into points and money, and why does the AI need this to be right?
+**What I did:** Chose the scoring rules (ADR 0020): the PDF's main payment table, instant payments on, a receipt, and 1 extra point for a fully concealed hand. Branch `phase-1-scoring`, tests first. Claude wrote the code.
+**Result:** 72 new tests pass. A one-off script (not committed) scored 17,882 random winning hands with both engines: 16,734 the same, 1,148 explained by v1's mistakes or a PDF rule, 0 unexplained. Payments were checked against the PDF's table, not v1.
+
+**What we found in v1 (Claude's summary for me to edit):**
+- Taking triplets out first caused most differences (855 on its own).
+- Flower groups caused 266. With both of your own flowers plus a full group it also stops at 2 points where the PDF gives 3.
+- It gives sequence-hand points even when all four sequences are on the table.
+
+**What I learned about reward design (Claude's summary for me to edit):** the AI does whatever raises its score. "Win = 1" would teach rushing cheap hands. Money teaches speed, value and defence together.
+
+**My explain-back:** not done yet.
+
+**Next:** `game.py`: turns, chow, pong, kong and winning.
