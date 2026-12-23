@@ -58,6 +58,12 @@
   table.compact { font-size: 8.5pt; }
   table.compact td, table.compact th { padding: 1px 6px; }
   .check .box { padding: 4px 12px; margin: 5px 0; font-size: 9.2pt; }
+  .t { display: inline-block; border: 1px solid #999; border-radius: 4px; padding: 1px 5px; margin: 1px;
+       background: #fff; font-weight: 600; font-size: 9pt; }
+  .set { display: inline-block; border: 2px solid var(--s3); border-radius: 7px; padding: 2px 3px; margin: 2px; }
+  .set.pair { border-color: var(--s1); }
+  .set.lock { border-color: var(--s2); background: #fff4ee; }
+  .set.bad { border: 2px dashed var(--bad); }
 </style>
 </head>
 <body>
@@ -95,7 +101,7 @@
     <li>Exercise 4: steady learning (PPO)</li>
     <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
-    <li>Phase 1: building the table (tiles and wall)</li>
+    <li>Phase 1: building the table (tiles, wall and hands)</li>
     <li>Glossary</li>
     <li>Check yourself</li>
   </ol>
@@ -805,6 +811,64 @@
   wall is tested on many random seeds, with rules such as "no tile is ever lost".</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>Did I win, and if not, how far away am I?</h2>
+  <p>A normal win is <b>four sets and a pair</b>. A set is three in a row in one suit, or three identical
+  tiles. <b>Shanten</b> counts how far away you are (<code>hand.py</code>).</p>
+  <table>
+    <tr><th style="width:12%">Shanten</th><th>The hand</th><th style="width:25%">Meaning</th></tr>
+    <tr><td><b>1</b></td><td><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span><span class="set "><span class="t">4c</span><span class="t">5c</span><span class="t">6c</span></span><span class="set "><span class="t">R</span><span class="t">R</span><span class="t">R</span></span><span class="set pair"><span class="t">E</span><span class="t">E</span></span><span class="t">2k</span><span class="t">9k</span></td><td>One good tile from ready</td></tr>
+    <tr><td></td><td class="muted">↓ draw 3k, throw away 9k</td><td></td></tr>
+    <tr><td><b>0</b></td><td><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span><span class="set "><span class="t">4c</span><span class="t">5c</span><span class="t">6c</span></span><span class="set "><span class="t">R</span><span class="t">R</span><span class="t">R</span></span><span class="set pair"><span class="t">E</span><span class="t">E</span></span><span class="t">2k</span><span class="t">3k</span></td><td><b>Ready:</b> 1k or 4k wins</td></tr>
+    <tr><td></td><td class="muted">↓ draw 4k</td><td></td></tr>
+    <tr><td class="ok">−1</td><td><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span><span class="set "><span class="t">4c</span><span class="t">5c</span><span class="t">6c</span></span><span class="set "><span class="t">R</span><span class="t">R</span><span class="t">R</span></span><span class="set pair"><span class="t">E</span><span class="t">E</span></span><span class="set "><span class="t">2k</span><span class="t">3k</span><span class="t">4k</span></span></td><td class="ok">Win</td></tr>
+  </table>
+  <div class="key"><b>The rule:</b> shanten = tiles missing from the nearest winning hand, minus 1.</div>
+  <div class="mj"><b>Why the agent may want it:</b> points only come at the end of a hand. Shanten can say
+  "warmer" or "colder" on the way. Rewarding that is called <b>reward shaping</b>. The danger is rushing cheap
+  hands, so whether to use it is a later decision.</div>
+  <h3>How the code works it out</h3>
+  <div class="flow">
+    <div class="step">Split by suit<small>bamboo, circles, characters, honors</small></div><div class="arrow">→</div>
+    <div class="step">Price each suit<small>tiles short of 0–4 sets, with or without a pair</small></div><div class="arrow">→</div>
+    <div class="step">Combine<small>cheapest way to reach 4 sets + a pair</small></div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>The decisions about hands, in pictures</h2>
+  <h3>1. What counts as a win?</h3>
+  <table>
+    <tr><td style="width:24%">Four sets + a pair</td><td><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span><span class="set "><span class="t">4c</span><span class="t">5c</span><span class="t">6c</span></span><span class="set "><span class="t">1k</span><span class="t">2k</span><span class="t">3k</span></span><span class="set "><span class="t">R</span><span class="t">R</span><span class="t">R</span></span><span class="set pair"><span class="t">E</span><span class="t">E</span></span></td><td class="ok" style="width:12%">Win</td></tr>
+    <tr><td>Thirteen Wonders</td><td><span class="t">1b</span><span class="t">9b</span><span class="t">1c</span><span class="t">9c</span><span class="t">1k</span><span class="t">9k</span><span class="t">E</span><span class="t">S</span><span class="t">W</span><span class="t">N</span><span class="t">R</span><span class="t">G</span><span class="t">Wh</span> + any one again</td><td class="ok">Win</td></tr>
+    <tr><td>Seven pairs</td><td><span class="set pair"><span class="t">1b</span><span class="t">1b</span></span><span class="set pair"><span class="t">4b</span><span class="t">4b</span></span><span class="set pair"><span class="t">7b</span><span class="t">7b</span></span> … seven in all</td><td class="no">No</td></tr>
+    <tr><td>Winds in a row</td><td><span class="set bad"><span class="t">E</span><span class="t">S</span><span class="t">W</span></span></td><td class="no">Not a set</td></tr>
+  </table>
+  <h3>2. Sets on the table are locked</h3>
+  <p>On the table: <span class="set lock"><span class="t">5b</span><span class="t">5b</span><span class="t">5b</span></span> &nbsp; In your hand: <span class="t">3b</span><span class="t">4b</span> … You can't take a 5b back to make
+  <span class="set bad"><span class="t">3b</span><span class="t">4b</span><span class="t">5b</span></span>. A kong has four tiles but still counts as one set.</p>
+  <h3>3. Only four copies of each tile exist</h3>
+  <p><span class="set "><span class="t">1b</span><span class="t">1b</span><span class="t">1b</span></span><span class="t">1b</span> + three more sets. The last 1b needs a partner, but there is no fifth 1b. So this is
+  <b>1 away</b>, not ready.</p>
+  <h3>4. Check the answers twice</h3>
+  <div class="flow">
+    <div class="step">Our answer</div><div class="arrow">↔</div>
+    <div class="step">Slow, simple solver<small>runs in our tests</small></div><div class="arrow">+</div>
+    <div class="step">The old engine (v1)<small>every difference needs a reason</small></div>
+  </div>
+  <table>
+    <tr><th>102,151 tricky hands compared with v1</th><th style="width:20%">Hands</th></tr>
+    <tr><td>Same shanten</td><td class="num">60,395</td></tr>
+    <tr><td>Different because of v1's bugs</td><td class="num">41,612</td></tr>
+    <tr><td>Different because of our four-copy rule</td><td class="num">144</td></tr>
+    <tr><td><b>Unexplained</b></td><td class="num ok">0</td></tr>
+  </table>
+  <p>v1's bugs here: it accepts winds in a row as a set, misses that two pairs can both be waiting, and never
+  lets Thirteen Wonders win.</p>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -848,6 +912,7 @@
     <tr><td><b>Reward</b></td><td>Points the game gives after an action.</td></tr>
     <tr><td><b>Seed</b></td><td>Fixes the luck of a run, like the order of the wall shuffle.</td></tr>
     <tr><td><b>Self-play</b></td><td>The opponent is a copy of the agent, so it improves as the agent does.</td></tr>
+    <tr><td><b>Shanten</b></td><td>How far a hand is from winning: −1 is a win, 0 is ready.</td></tr>
     <tr><td><b>State</b></td><td>What the agent can see: hand, discards, melds.</td></tr>
     <tr><td><b>Surprise (TD error, δ)</b></td><td>What one move gave, minus what was expected.</td></tr>
     <tr><td><b>Target network</b></td><td>A frozen copy that writes the answer key, so it doesn't move with every lesson.</td></tr>
@@ -918,7 +983,7 @@
   next player draw?<br><span class="muted">Answer: no. Two tiles were used, so 15 are left.</span></div>
 
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-23), ADRs 0004–0017, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-23), ADRs 0004–0018, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

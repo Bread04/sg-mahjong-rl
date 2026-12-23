@@ -334,3 +334,17 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 **My explain-back:** skipped, my choice.
 
 **Next:** `hand.py`.
+
+## 2026-12-23: Reading a hand
+**Question / hypothesis:** How does the computer know a hand has won, or how far away it is?
+**What I did:** Approved ADR 0018, branch `phase-1-hand`: `is_winning`, `shanten` and `waits`, tests first. Claude wrote the code.
+**Result:** 22 new tests pass, including a second, simple solver. A one-off script (not committed) compared 102,151 deliberately tricky hands with v1: 60,395 same shanten, 41,612 explained by v1's bugs, 144 by our four-copy rule, 0 unexplained. Speed: about 1,000 turns a second when trying every discard, on one thread.
+
+**What we found in v1 (Claude's summary for me to edit):**
+- It accepts E S W, or three different dragons, as a set.
+- With 3 sets and two pairs it says 1 away and waits for nothing. The hand is ready.
+- Thirteen Wonders scores 8 but never counts as a win.
+
+**My explain-back:** not done yet.
+
+**Next:** `scoring.py`. First decide how to treat v1's bugs in the 10,000-game comparison.

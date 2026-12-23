@@ -10,6 +10,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 4: Exercise 5, action masking](#part-4-exercise-5-action-masking)
 - [Part 5: How the exercises build on each other](#part-5-how-the-exercises-build-on-each-other)
 - [Part 6: Phase 1, the tiles and the wall](#part-6-phase-1-the-tiles-and-the-wall)
+- [Part 7: Phase 1, reading a hand](#part-7-phase-1-reading-a-hand)
 
 ---
 
@@ -782,3 +783,72 @@ We ran v1's code to compare. Its tile numbers and wall match ours, and its own c
 | Flower groups hold two flowers for some seats, none for others | one flower per seat (34, 36, 38, 40) scores 1 | 2, by the rules page |
 
 Passing checks only prove the cases someone thought of.
+
+---
+
+## Part 7: Phase 1, reading a hand
+
+`src/sgmj/env/hand.py` answers: did I win, how far away am I, and which tiles would win? The choices are
+in [ADR 0018](../decisions/0018-hand-wins-and-shanten.md).
+
+### 7.1 Shanten: warmer or colder
+
+```
+    1   [1b 2b 3b] [4c 5c 6c] [R R R] [E E]  2k  9k     one good tile from ready
+             │  draw 3k, throw 9k
+    0   [1b 2b 3b] [4c 5c 6c] [R R R] [E E]  2k 3k      READY: 1k or 4k wins
+             │  draw 4k
+   -1   [1b 2b 3b] [4c 5c 6c] [R R R] [E E] [2k 3k 4k]  WIN
+```
+
+**Shanten = tiles missing from the nearest winning hand, minus 1.** Rewarding an agent for getting
+closer is called **reward shaping**. It can teach rushing cheap hands, so whether to use it is a later decision.
+
+### 7.2 The decisions, in pictures
+
+```
+ 1. WHAT WINS?      4 sets + a pair      yes
+                    Thirteen Wonders     yes   every 1, 9, wind and dragon + one duplicate
+                    seven pairs          no    not in our rules page
+
+ 2. LOCKED SETS     table: [5b 5b 5b]    hand: 3b 4b ...
+                    the 5b can't come back to make 3b 4b 5b
+
+ 3. TWO CHECKS      our answer ──┬── slow, simple solver (in the tests)
+                                 └── v1: every difference must be a known v1 bug
+
+ 4. FOUR COPIES     [1b 1b 1b] + 1b + three sets
+                    needs a FIFTH 1b, which doesn't exist → 1 away, not ready
+```
+
+### 7.3 The code, mapped
+
+| Code | In plain words |
+|---|---|
+| `_missing_in_group` | for one suit: how many tiles am I short of 0, 1, 2, 3 or 4 sets, with or without a pair? |
+| `sequences=False` for honors | winds and dragons never form a sequence |
+| `_combine` | share the 4 sets and the pair between the suits in the cheapest way |
+| `lru_cache` | remember suits already worked out; one draw changes only one suit |
+| `waits` | try each tile and keep the ones that win |
+
+### 7.4 What the checks showed
+
+On 102,151 hands made to be tricky: 60,395 had the same shanten as v1, 41,612 differed because of v1's
+bugs, 144 because of our four-copy rule, and 0 were unexplained.
+
+### 7.5 Self-check
+
+<details><summary>1. You have 3 sets, <code>E E</code> and <code>R R</code>. What is your shanten, and what do you wait for?</summary>
+
+0, waiting for E or R. One pair becomes the fourth set and the other stays the pair.
+</details>
+
+<details><summary>2. Is <code>E S W</code> a set?</summary>
+
+No. Winds and dragons only make sets of identical tiles.
+</details>
+
+<details><summary>3. Why not check against v1 only?</summary>
+
+It has bugs, so matching it perfectly would mean copying them.
+</details>
