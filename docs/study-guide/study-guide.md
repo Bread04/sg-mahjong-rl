@@ -179,6 +179,7 @@ habit can change per study session. See Part 3.
 | **Critic** | The coach: forecasts value, never picks a move |
 | **Ratio** | How much likelier a move is *now* than when it was played: 15% ÷ 10% = 1.5 |
 | **Clip** | The fence: a ratio can only go from 0.8 to 1.2 per study session |
+| **Value clipping** | A fence on the *coach's* guesses, measured in points. CleanRL uses it; we don't (3.11) |
 | **Entropy** | How spread out the chances are. High = still exploring; 0 = completely certain |
 | **Entropy bonus** | A small reward for keeping options open, so the player doesn't lock in too early |
 
@@ -363,6 +364,7 @@ the helper is built and tested now, for Exercise 5 and Mahjong.
 | `Agent.value()` | 🧮 the coach: points expected from here |
 | `mask_logits()` | ❌ illegal moves get −1e9, so 0% chance |
 | `policy_loss()` | ✂️ ratio, fence, pessimistic min |
+| `value_loss()` | 🧮 the coach's forecast error; can also fence the coach (`value-clip` mode, 3.11) |
 | `update()` | 📚 4 epochs × piles of 64; logs KL and clip fraction |
 | `train()` | 🀄 play 16 × 1,024 → score with `gae` → study → repeat |
 
@@ -372,7 +374,7 @@ The four lines that carry the ideas:
 ratio = (new_logp - old_logp).exp()  # chance now ÷ chance then
 clipped = ratio.clamp(1 - clip, 1 + clip) * adv  # the fence
 return -torch.min(ratio * adv, clipped).mean()  # keep the pessimistic score
-v_loss = F.mse_loss(agent.value(obs), returns)  # the coach: forecast error
+error = (pred - returns) ** 2  # the coach: forecast error
 ```
 
 (Log-probabilities are used because `exp(log a − log b) = a ÷ b`, which is more precise for tiny
@@ -421,7 +423,49 @@ chances.)
 | one player | four players who keep changing → PPO, not DQN |
 | CPU is fastest | GPU becomes worth it |
 
-### 3.11 Self-check
+### 3.11 Checking our PPO against CleanRL's
+
+CleanRL is a widely used public version of PPO. Reading its code next to ours: the core maths matches
+and nine details differ (full table in the [journal](../journal.md)). One looked odd, so we tested it
+(ADR 0016): CleanRL also puts a fence on the **coach**, called value clipping.
+
+```
+   The coach guessed 0. The hand paid 32.
+
+   no fence (ours):    0 ─────────────▶ can move a long way in one session
+   fence of 0.2:       0 ▶ 0.2 🛑 stops learning from this hand until next session
+```
+
+The fence is 0.2 for both, but the units differ:
+
+| | 0.2 of what? | Is it a sensible step? |
+|---|---|---|
+| Player | a ratio: about 20% of a move's chance | ✅ in any game |
+| Coach | **points** | ❌ here: on LunarLander it starts out wrong by about 70 |
+
+```python
+clipped = old_pred + (pred - old_pred).clamp(-clip, clip)  # at most 0.2 points from the old guess
+return torch.max(error, (clipped - returns) ** 2).mean()  # keep the pessimistic (bigger) error
+```
+
+**Prediction:** slower. **Result:** right on 3 of 3 seeds, and it never solved the game:
+
+| Mode | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| full | ✅ 966,656 | ✅ 1,048,576 | ✅ 950,272 |
+| value-clip | ❌ 107 after 2M | ❌ 105 after 2M | ❌ 97 after 2M |
+
+- The coach took about three times as long to forecast well: explained variance reached 0.8 at
+  740–790k steps, against 210–260k.
+- The player's own rules didn't change, yet it got stuck near 100, because it learns from the coach's
+  grades.
+- The coach became accurate in the end (0.98) and the player still didn't move. Why is untested.
+- **Three fixes:** raise the limit, shrink the scores (divide by 100), or have no fence on the coach.
+  We keep no fence.
+- This doesn't make CleanRL wrong: we tested one of its settings, inside our code, on a game with big
+  scores. **Before copying a setting, ask what units it is in.**
+
+### 3.12 Self-check
 
 <details><summary>1. A discard had a 10% chance; after studying it has 15%. Ratio? With advantage +2, what does the clip do?</summary>
 
@@ -467,6 +511,12 @@ near 0, the player has become certain and stopped exploring.
 PPO is on-policy: the ratio compares against the habits that made the moves, so the moves must come
 from (nearly) the current habits. Old moves from a much older player would make the ratio
 meaningless. Ex 3 hinted at this too: stale moves misled DQN.
+</details>
+
+<details><summary>8. Mahjong hands pay from 1 to 100 points. Why is one fence on the coach hard to choose?</summary>
+
+A fence of 0.2 is far too slow for a 100-point hand. A fence of 20 suits that hand but does nothing
+for a 1-point hand. Shrinking the scores, or having no fence, avoids most of the problem.
 </details>
 
 ---

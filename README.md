@@ -4,7 +4,11 @@
 A reinforcement-learning agent for **Singapore Mahjong**, built from first principles:
 a fast multi-agent environment, a self-play PPO agent, and a statistically rigorous evaluation harness.
 
-> Status: **Phase 0: RL fundamentals.** See [`docs/roadmap.md`](docs/roadmap.md).
+> Status: **Phase 1: the Mahjong rules engine**, just starting. Phase 0 (RL fundamentals) is done, with
+> one target accepted as missed: DQN solved 2 of 3 seeds
+> ([ADR 0008](docs/decisions/0008-exercise-3-result-accepted.md)). See [`docs/roadmap.md`](docs/roadmap.md).
+>
+> New to RL? Start with the [beginner's guide (PDF)](docs/study-guide/exercises-1-5.pdf).
 
 ## Why this is hard
 
@@ -20,9 +24,9 @@ src/sgmj/
   agents/    random / greedy / rule-based baselines      (Phase 2)
   eval/      duplicate-play evaluation harness           (Phase 2)
   rl/        model, behaviour cloning, PPO, league       (Phases 3-4)
-exercises/   Phase 0 RL-from-scratch exercises (CartPole -> LunarLander)
+exercises/   Phase 0 RL-from-scratch exercises (CartPole -> LunarLander -> Connect Four)
 tests/       pytest + hypothesis property tests
-docs/        roadmap, decisions, lab journal
+docs/        roadmap, decisions, lab journal, study guide
 ```
 
 ## Setup
