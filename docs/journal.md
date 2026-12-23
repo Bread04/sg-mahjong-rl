@@ -282,6 +282,8 @@ The same in both: GAE maths, clipped policy loss, advantages normalised per pile
 - 0.2 means something different for a ratio and for points. A default is only safe on the reward scale it was chosen for.
 - This says nothing about value clipping on small rewards, or in CleanRL's full setup.
 
-**My explanation:** (to write)
+**My explanation:** (asked: what goes wrong if Mahjong pays 1 to 100 points and the coach is limited to 0.2, and how would we fix it?) We should increase the limit for the points so that it's able to learn faster.
+
+*Claude's note:* right. The other fix is to shrink the scores instead (divide by 100), which leaves the limit alone. Or have no limit on the coach, which is what we do now.
 
 **Next:** Phase 1.
