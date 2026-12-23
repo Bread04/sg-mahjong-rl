@@ -55,7 +55,7 @@
   .cover { display: flex; flex-direction: column; justify-content: center; min-height: 250mm; }
   .big-q { font-size: 13pt; margin: 4px 0; }
   .num { font-variant-numeric: tabular-nums; }
-  table.compact { font-size: 8.5pt; }
+  table.compact { font-size: 8.4pt; }
   table.compact td, table.compact th { padding: 1px 6px; }
   .check .box { padding: 4px 12px; margin: 5px 0; font-size: 9.2pt; }
   .t { display: inline-block; border: 1px solid #999; border-radius: 4px; padding: 1px 5px; margin: 1px;
@@ -101,7 +101,7 @@
     <li>Exercise 4: steady learning (PPO)</li>
     <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
-    <li>Phase 1: building the table (tiles, wall and hands)</li>
+    <li>Phase 1: building the table (tiles, wall, hands and scoring)</li>
     <li>Glossary</li>
     <li>Check yourself</li>
   </ol>
@@ -869,6 +869,103 @@
   lets Thirteen Wonders win.</p>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>Reward design: you get what you pay for</h2>
+  <p>The AI doesn't know what "good Mahjong" means. It only sees a score, and it does whatever makes that
+  score go up. Choosing the score is <b>reward design</b>.</p>
+  <div class="flow">
+    <div class="step">You choose<br>the score</div><div class="arrow">→</div>
+    <div class="step">AI plays<br>many hands</div><div class="arrow">→</div>
+    <div class="step">It does more of<br>what scored</div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">Wrong habits?<br>Fix the score</div>
+  </div>
+  <h3>Two plans, two ways to score them</h3>
+  <table>
+    <tr><th>Plan</th><th>Chance to win</th><th>Pays</th><th>If "win = 1"</th><th>If money</th></tr>
+    <tr><td>Cheap and fast</td><td class="num">50%</td><td class="num">$4</td><td class="ok num">0.5 ← picks this</td><td class="num">$2.00</td></tr>
+    <tr><td>Big and slow</td><td class="num">20%</td><td class="num">$32</td><td class="num">0.2</td><td class="ok num">$6.40 ← picks this</td></tr>
+  </table>
+  <p class="muted">Made-up numbers that ignore losses. With "win = 1", the AI can't see that big hands pay more.</p>
+  <h3>What money teaches</h3>
+  <table>
+    <tr><th>What happened (3-point hand)</th><th>Money</th><th>Lesson</th></tr>
+    <tr><td>You win on a discard</td><td class="ok num">+$16</td><td>Win, and win bigger</td></tr>
+    <tr><td>You discard the winning tile</td><td class="no num">−$8</td><td>Defend</td></tr>
+    <tr><td>Someone else discards it</td><td class="no num">−$4</td><td>Speed matters too</td></tr>
+  </table>
+  <h3>Adding hints without teaching bad habits</h3>
+  <div class="grid2">
+    <div class="card"><h4>Careless hint</h4>Closer +1, away 0, closer +1, away 0 … <span class="no">Free points forever,
+    without winning.</span></div>
+    <div class="card"><h4>Careful hint</h4>Closer +1, away −1. <span class="ok">Going back and forth earns 0.</span>
+    This is <b>potential-based reward shaping</b>.</div>
+  </div>
+  <div class="key"><b>Our plan:</b> start with money. Test hints only if learning is too slow (Phase 4).</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>Counting points, and who pays</h2>
+  <p>The code (<code>scoring.py</code>) returns a receipt, so every point has a reason.</p>
+  <table>
+    <tr><th style="width:27%">Reason</th><th>Example</th><th style="width:12%">Points</th></tr>
+    <tr><td>Dragon triplet</td><td><span class="set "><span class="t">R</span><span class="t">R</span><span class="t">R</span></span></td><td class="num"><b>1</b></td></tr>
+    <tr><td>Half flush</td><td>One suit plus winds or dragons</td><td class="num"><b>2</b></td></tr>
+    <tr><td>Animal</td><td><span class="t">cat</span></td><td class="num"><b>1</b></td></tr>
+    <tr><td><b>Total</b></td><td></td><td class="ok num">4</td></tr>
+  </table>
+  <h3>Points become money</h3>
+  <table>
+    <tr><th>Points</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5 (limit)</th></tr>
+    <tr><td><b>Normal payment</b></td><td>$1</td><td>$2</td><td>$4</td><td>$8</td><td>$16</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card"><h4>Win on a discard (4 points)</h4>Discarder $16 (double), the others $8 each.
+    <b>You get $32.</b></div>
+    <div class="card"><h4>Draw it yourself (4 points)</h4>All three pay $16 (double). <b>You get $48.</b></div>
+  </div>
+  <h3>The decisions, in pictures</h3>
+  <table>
+    <tr><td style="width:27%"><b>Concealed hand</b></td><td>Never took a discard, and drew the winning tile yourself</td><td class="ok" style="width:25%">+1 point</td></tr>
+    <tr><td><b>Instant payments</b></td><td><span class="set "><span class="t">cat</span><span class="t">rat</span></span> replaced: $2 from each player. Dealt that way: $4</td><td class="ok">On</td></tr>
+    <tr><td><b>Best split</b></td><td><span class="set "><span class="t">1b</span><span class="t">1b</span><span class="t">1b</span></span><span class="set "><span class="t">2b</span><span class="t">2b</span><span class="t">2b</span></span><span class="set "><span class="t">3b</span><span class="t">3b</span><span class="t">3b</span></span> can also be three <span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span></td><td class="ok">Use the higher score</td></tr>
+    <tr><td><b>Zero points</b></td><td>Four sets and a pair, but nothing that scores</td><td class="no">Can't win</td></tr>
+  </table>
+  <div class="mj"><b>Checked:</b> of 17,882 random winning hands, 16,734 scored the same as the old engine. The other
+  1,148 were all explained by its mistakes or a rule in the PDF.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>How scoring works, one hand from start to finish</h2>
+  <p>You are South, and it is the East round. Ali (East) discards 9b and you win with it.</p>
+  <table>
+    <tr><td style="width:22%"><b>On the table</b></td><td><span class="set lock"><span class="t">R</span><span class="t">R</span><span class="t">R</span></span> &nbsp; and the bonus tile <span class="t">cat</span></td></tr>
+    <tr><td><b>In your hand</b></td><td><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span><span class="set "><span class="t">4b</span><span class="t">5b</span><span class="t">6b</span></span><span class="set "><span class="t">7b</span><span class="t">8b</span><span class="t">9b</span></span><span class="set pair"><span class="t">W</span><span class="t">W</span></span></td></tr>
+  </table>
+  <table>
+    <tr><th style="width:27%">Step</th><th>What happens to this hand</th><th style="width:17%">Rules PDF</th></tr>
+    <tr><td><b>1. Did it win?</b><br><code>is_winning</code></td><td>Four sets and a pair. <span class="ok">Yes.</span></td><td></td></tr>
+    <tr><td><b>2. Split it into sets</b><br><code>_splits</code></td><td>Only one way to read this hand. If there were more, each would be scored and the best one kept.</td><td></td></tr>
+    <tr><td><b>3. Limit hand?</b><br><code>_score_split</code></td><td>Thirteen Wonders, all honors and so on go straight to 5 points. <span class="no">Not this one.</span></td><td>pages 10–19</td></tr>
+    <tr><td><b>4. Write the receipt</b><br><code>score</code></td><td>Dragon triplet <span class="t">R</span><span class="t">R</span><span class="t">R</span> <b>+1</b><br>Animal <span class="t">cat</span> <b>+1</b><br>Half flush: only bamboo and honors <b>+2</b></td><td>page 5<br>page 6<br>pages 10–11</td></tr>
+    <tr><td><b>5. Add it up</b><br><code>total_points</code></td><td>1 + 1 + 2 = <b>4 points</b>. It never goes above 5, and 0 points can't win.</td><td>pages 4 and 19</td></tr>
+    <tr><td><b>6. Turn it into money</b><br><code>win_payments</code></td><td>4 points = $8 normal. Ali discarded it, so Ali pays double: <b>$16</b>. The other two pay <b>$8</b> each.
+      <span class="ok">You get $32.</span></td><td>page 4</td></tr>
+  </table>
+  <h3>Change one thing, and see what happens</h3>
+  <table>
+    <tr><th>What changes</th><th>Points</th><th>Ali pays</th><th>Others pay</th><th>You get</th></tr>
+    <tr><td>Nothing (the hand above)</td><td class="num">4</td><td class="num">$16</td><td class="num">$8 each</td><td class="num"><b>$32</b></td></tr>
+    <tr><td>No cat</td><td class="num">3</td><td class="num">$8</td><td class="num">$4 each</td><td class="num"><b>$16</b></td></tr>
+    <tr><td>You also have the rooster (+1)</td><td class="num">5</td><td class="num">$32</td><td class="num">$16 each</td><td class="num"><b>$64</b></td></tr>
+    <tr><td>You draw 9b yourself</td><td class="num">4</td><td class="num">$16</td><td class="num">$16 each</td><td class="num"><b>$48</b></td></tr>
+  </table>
+  <div class="key"><b>Why no concealed point in the last row?</b> You took the red dragon from a discard, so the hand
+  isn't fully concealed.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -910,6 +1007,7 @@
     <tr><td><b>Replay buffer</b></td><td>A notebook of old moves, studied at random.</td></tr>
     <tr><td><b>Return</b></td><td>All the (discounted) points that came after a move.</td></tr>
     <tr><td><b>Reward</b></td><td>Points the game gives after an action.</td></tr>
+    <tr><td><b>Reward design</b></td><td>Choosing what to score, because the agent chases exactly that.</td></tr>
     <tr><td><b>Seed</b></td><td>Fixes the luck of a run, like the order of the wall shuffle.</td></tr>
     <tr><td><b>Self-play</b></td><td>The opponent is a copy of the agent, so it improves as the agent does.</td></tr>
     <tr><td><b>Shanten</b></td><td>How far a hand is from winning: −1 is a win, 0 is ready.</td></tr>
@@ -983,7 +1081,7 @@
   next player draw?<br><span class="muted">Answer: no. Two tiles were used, so 15 are left.</span></div>
 
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-23), ADRs 0004–0018, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-23), ADRs 0004–0020, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 
