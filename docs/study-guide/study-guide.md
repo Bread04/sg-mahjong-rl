@@ -9,6 +9,7 @@ beginners covers Exercises 1–5: [`exercises-1-5.pdf`](exercises-1-5.pdf).
 - [Part 3: Exercise 4, PPO](#part-3-exercise-4-ppo)
 - [Part 4: Exercise 5, action masking](#part-4-exercise-5-action-masking)
 - [Part 5: How the exercises build on each other](#part-5-how-the-exercises-build-on-each-other)
+- [Part 6: Phase 1, the wall](#part-6-phase-1-the-wall)
 
 ---
 
@@ -680,3 +681,66 @@ met because even its low end is above 90%.
    ▼
  MAHJONG
 ```
+
+---
+
+## Part 6: Phase 1, the wall
+
+Phase 1 builds the Mahjong table itself. `src/sgmj/env/wall.py` is the first piece. The rule choices
+are in [ADR 0017](../decisions/0017-wall-and-deal.md).
+
+### 6.1 Same luck, different player
+
+```
+   score = luck of the tiles + skill          you only ever see the total
+
+   different walls:  the gap between two players mixes luck and skill
+   same wall:        the starting luck is equal, so the gap says more about skill
+```
+
+A **seed** is a number that names one exact shuffle: wall 42 is the same every time. Comparing players
+on the same random events is called **common random numbers**. It doesn't remove all luck, because
+play changes who draws what, so we will still average over many walls (Phase 2).
+
+### 6.2 One row, two fingers
+
+```
+   [3b][E][7c][F1] ............ | last 15 tiles ...[9k]
+   ^ front: normal draws                               ^ back: replacements
+
+   remaining = back - front       either finger moving uses up a tile
+   16 left → one more normal draw       15 left → stop
+```
+
+A replacement may still come from the last 15, for example when the last playable tile is a flower.
+
+### 6.3 The code, mapped (`src/sgmj/env/wall.py`)
+
+| Code | In plain words |
+|---|---|
+| `Wall.from_seed(seed)` | shuffle by recipe number `seed` |
+| `draw()` | take from the front; an error once 15 are left |
+| `draw_replacement()` | take from the back, after a bonus tile or a kong |
+| `deal(wall, dealer)` | 14 tiles to the dealer, 13 to the others, bonus tiles included |
+| `replace_bonus(...)` | set bonus tiles aside and replace them, dealer first |
+
+The tests use **property testing**: instead of one example, hypothesis tries many seeds and checks
+what must always be true, such as "no tile is ever lost or duplicated".
+
+### 6.4 Self-check
+
+<details><summary>1. Why <code>while is_bonus(tile)</code> and not <code>if</code>?</summary>
+
+The replacement can be a bonus tile too. With `if`, it would stay in the hand in place of a normal tile.
+</details>
+
+<details><summary>2. 17 tiles are left. You draw a flower and replace it with a normal tile. Can the next player draw?</summary>
+
+No. The flower and its replacement used two tiles, so 15 are left.
+</details>
+
+<details><summary>3. Why are <code>deal</code> and <code>replace_bonus</code> separate steps?</summary>
+
+A set such as cat + rat pays double if it was dealt before any replacement. The gap between the two
+steps is where we can check that.
+</details>

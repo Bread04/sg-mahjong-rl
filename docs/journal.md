@@ -301,3 +301,22 @@ The same in both: GAE maths, clipped policy loss, advantages normalised per pile
 - **Experiments:** predict first, change one thing, use several seeds. A setting copied from elsewhere only makes sense in its own units.
 
 **Next:** Phase 1, starting with `wall.py`: the seeded, shuffled wall and bonus-tile replacement.
+
+## 2026-12-23: Phase 1 starts, the wall
+**Question / hypothesis:** How do we build a wall that can be replayed exactly, so two agents can be compared on the same luck?
+**What I did:** Approved the wall and deal rules (ADR 0017), branch `phase-1-wall`, PR #18: `Wall`, `deal` and `replace_bonus`, tests first. Claude wrote the code.
+**Result:** 78 tests pass. Front and back draws matched v1's `wall.py` on 10,000 walls (one-off script, not committed).
+
+**My explain-back:**
+- Two players on different walls: "we can't tell if it's luck or skill".
+- A flower's replacement is the cat: "replace the cat too".
+- 17 left, then a flower and its replacement: "15 left so next player can't draw".
+- Who gets paid double: "ali gets double because he had the pair before replacing".
+
+**What we found in v1 (Claude's summary for me to edit):** its own scoring, shanten and payout checks pass, but they miss two bugs we confirmed by running it.
+- It takes triplets out first, so a sequence hand of 1b 2b 3b + three more sequences + a 1b pair scores 0 instead of 4.
+- Seat winds never rotate: player 0 is always East, even when someone else deals.
+
+So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle known differences is still to be decided.
+
+**Next:** `hand.py`: detect a winning hand and count how far a hand is from winning (shanten), compared with v1.
