@@ -331,6 +331,6 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 - A hand is 34 counters, because the order of the tiles doesn't matter. Bonus tiles are kept beside it.
 - v1's flower groups are {34, 35, 38, 39} and {36, 37, 40, 41}. The rules page says a full group has one flower matching each seat, so it should be one per seat. With 34, 36, 38, 40, v1 gives 1 instead of 2. To settle in `scoring.py`.
 
-**My explain-back:** not done yet.
+**My explain-back:** skipped, my choice.
 
 **Next:** `hand.py`.
