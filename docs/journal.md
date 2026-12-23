@@ -286,4 +286,18 @@ The same in both: GAE maths, clipped policy loss, advantages normalised per pile
 
 *Claude's note:* right. The other fix is to shrink the scores instead (divide by 100), which leaves the limit alone. Or have no limit on the coach, which is what we do now.
 
-**Next:** Phase 1.
+**Next:** merge this, which finishes Phase 0.
+
+## 2026-12-23: Phase 0 finished, what I learned about RL
+**Result:** targets met on 3 of 3 seeds for PPO and Connect Four. Exercise 3 (DQN) stays at 2 of 3, accepted in ADR 0008. PPO compared with CleanRL's.
+
+**Summary of the RL lessons (Claude's summary for me to edit):**
+- **Credit (Ex 1):** a win comes at the end, so credit is passed backwards to the moves that led there, and never across into another hand.
+- **Expectations (Ex 2):** judge a move by whether it did better than expected, not by the raw score. Without that, the agent got stuck.
+- **Stability (Ex 3):** an agent that learns from its own guesses can spiral, so something has to be held still.
+- **Small steps (Ex 4):** PPO's clip stops one lucky batch from rewriting the player's style.
+- **The coach matters (Ex 4 again):** slowing only the coach left the player stuck near 100 out of 200.
+- **Opponents (Ex 5):** the agent only learns what its opponents punish, and it can overfit to one opponent.
+- **Experiments:** predict first, change one thing, use several seeds. A setting copied from elsewhere only makes sense in its own units.
+
+**Next:** Phase 1, starting with `wall.py`: the seeded, shuffled wall and bonus-tile replacement.
