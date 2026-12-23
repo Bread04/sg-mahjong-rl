@@ -31,7 +31,7 @@ def find_agents(runs: Path) -> dict[str, dict[int, Path]]:
     """Saved copies of the masked agents: run name -> practice moves so far -> file."""
     return {
         run.name: {int(f.stem.removeprefix("agent_")): f for f in sorted(run.glob("agent_*.pt"))}
-        for pattern in ("mask_seed*", "mask-attacker_seed*")  # ADR 0013, ADR 0014
+        for pattern in ("mask_seed*", "mask-attacker_seed*", "mask-builder_seed*")  # ADRs 0013-0015
         for run in sorted(runs.glob(pattern))
         if any(run.glob("agent_*.pt"))
     }

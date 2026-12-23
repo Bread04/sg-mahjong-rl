@@ -1,7 +1,7 @@
 """Exercise 5: PPO with action masking on Connect Four, against a scripted opponent.
 
 Run:   uv run python -m exercises.rl_basics.connect_four --seed 0 --mode mask   (or no-mask)
-       add --opponent attacker for the blocking experiment (ADR 0014)
+       add --opponent attacker or builder for the blocking experiments (ADRs 0014, 0015)
 Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
@@ -83,7 +83,23 @@ def attacker(rng: np.random.Generator) -> Opponent:
     return lambda obs, mask: int(rng.choice(winning_moves(obs, mask) or np.flatnonzero(mask)))
 
 
-OPPONENTS = {"random": random_opponent, "attacker": attacker}
+def builder(rng: np.random.Generator) -> Opponent:
+    """Extends its longest line that can still become four, and takes wins. Never blocks (0015)."""
+
+    def play(obs: Obs, mask: Mask) -> int:
+        mine, theirs = obs[0::2], obs[1::2]
+        length = np.where(theirs[LINES].any(axis=1), -1, mine[LINES].sum(axis=1))
+        free = (mine + theirs).reshape(6, 7) == 0
+        scores = np.full(N_ACTIONS, -2.0)  # below any legal column
+        for column in np.flatnonzero(mask):
+            square = (free[:, column].sum() - 1) * 7 + column  # where the piece lands
+            scores[column] = length[(square == LINES).any(axis=1)].max()
+        return int(rng.choice(np.flatnonzero(scores == scores.max())))
+
+    return play
+
+
+OPPONENTS = {"random": random_opponent, "attacker": attacker, "builder": builder}
 
 
 class Table:

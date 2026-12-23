@@ -197,6 +197,7 @@ habit can change per study session. See Part 3.
 | **Vectorised envs** | Many copies of the game running side by side | Playing 16 tables at once |
 | **Action masking** | Give illegal moves zero chance before choosing | You can't discard a tile you don't hold |
 | **Self-play** | The opponent is a copy of the agent, so it improves as the agent does (Phase 4) | Practising against yourself, one week older |
+| **Overfitting to an opponent** | Getting good at beating one style and worse against others | You learn to beat your uncle, then lose to strangers |
 | **Ablation** | Remove one part, to see what it was for | Play without the clip, see what breaks |
 | **Reproducible** | Same seed, same result | Re-run a strange result exactly, to investigate it |
 | **Confidence interval** | A range that probably holds the true answer | "Wins 55% ± 3%", not "won 4 of 7 tonight" |
@@ -554,6 +555,20 @@ what self-play is for (Phase 4).
 **We tried to fix it (ADR 0014).** We swapped in an opponent that never misses a winning move. Blocking
 against it only rose from about 10% to 21%. That opponent finishes attacks but doesn't build them,
 so it threatened only about 7 times per 100 games. A lesson has to be *punished* and *common*.
+
+**Then we made threats common (ADR 0015).** A *builder* keeps extending its longest line. It threatened
+about 49 times per 100 games, and the agents that practised on it learned to block it:
+
+```
+   blocks the builder        practised vs random   0-1%
+                             practised vs builder  ████████████████  62-92%
+   beats a random player     practised vs random   ███████████████████  97-99%
+                             practised vs builder  ████████████████     81-85%  ← got worse
+```
+
+They learned *that opponent*, not defence in general: they block only about 1 in 5 of a random
+player's threats. That is **overfitting to an opponent**, and it is why Phase 4 uses a *league* of
+varied opponents.
 
 ### 4.6 See it for yourself
 

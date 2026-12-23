@@ -99,6 +99,20 @@ def test_attacker_takes_a_win_and_otherwise_plays_any_legal_column() -> None:
     assert {attacker(np.zeros(84, np.float32), mask) for _ in range(100)} == {1, 4}
 
 
+def test_builder_extends_its_longest_open_line_and_takes_wins() -> None:
+    builder = C4.builder(np.random.default_rng(0))
+
+    def choices(bottom_row: list[int]) -> set[int]:
+        table = C4.Table(builder)
+        table.reset(agent_first=True)
+        table.env.board = [0] * 35 + bottom_row  # 1 = the builder, to move
+        return {builder(*table.observe()) for _ in range(50)}
+
+    assert choices([0, 1, 1, 1, 2, 0, 0]) == {0}  # takes the win
+    assert choices([0, 0, 1, 1, 0, 0, 2]) == {0, 1, 4, 5}  # two become three, with room for four
+    assert choices([1, 1, 2, 0, 0, 0, 0]) != {2}  # a row the other player cut off is worth nothing
+
+
 @pytest.mark.parametrize(("blocks", "result"), [(True, "win"), (False, "loss")])
 def test_evaluation_counts_threats_and_blocks(blocks: bool, result: str) -> None:
     class Stacker(C4.Agent):

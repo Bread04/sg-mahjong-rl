@@ -216,3 +216,33 @@ Win rate with its 95% interval. Two random players: whoever starts wins about 55
 - So this wasn't a full test of my prediction: the opponent wasn't really aggressive.
 
 **Next:** decide whether to try an opponent that builds attacks, or leave defence to self-play in Phase 4.
+
+## 2026-12-23: An opponent that builds attacks
+**Question / hypothesis:** Same prediction as before, tested fairly this time: an opponent that attacks aggressively will cause the agent to block. Bar set before training: it blocks more than half of the builder's threats on 3 of 3 seeds, and still wins > 90% against random.
+**What I did:** ADR 0015, branch `exercise-5-builder`. The builder extends its longest open line, takes its wins and never blocks. It makes about 49 threats per 100 games against an Exercise 5 agent; 0014's attacker made about 7. Everything else is unchanged. 1,000 games per cell (seeds 0 / 1 / 2).
+
+Win rate:
+
+| Practised against | vs random | vs attacker | vs builder |
+|---|---|---|---|
+| random | 97 / 97 / 99% | 90 / 91 / 92% | 51 / 48 / 49% |
+| attacker | 98 / 98 / 98% | 92 / 93 / 92% | 50 / 53 / 53% |
+| builder | **81 / 85 / 83%** | 73 / 69 / 73% | **95 / 89 / 92%** |
+
+Blocks a single immediate threat (when it can't win itself):
+
+| Practised against | vs random | vs attacker | vs builder |
+|---|---|---|---|
+| random | 10 / 13 / 14% | 14 / 4 / 12% | 0 / 0 / 1% |
+| attacker | 11 / 19 / 26% | 20 / 18 / 25% | 14 / 38 / 31% |
+| builder | 22 / 22 / 20% | 40 / 19 / 29% | **92 / 62 / 70%** |
+
+**Result:** the blocking bar is **met**: over the three seeds, 3 of 1,479 threats blocked before, 653 of 849 after. The safety check **failed**: 81-85% against random, below 90%.
+
+**Summary of what this showed (Claude's summary for me to edit):**
+- My prediction was right: an aggressive opponent teaches blocking, once threats are common enough.
+- But it learned *this opponent*, not *defence*. The same agents block only about 1 in 5 of a random player's threats, and got worse at beating one. A likely reason: the builder keeps reaching similar positions, and random play reaches ones the agent rarely practised.
+- This is overfitting to an opponent. For Mahjong it is the case for practising against a varied group (the "league" in Phase 4), not one style.
+- A score only means something together with who it was scored against.
+
+**Next:** merge the Exercise 5 work, then compare our PPO with CleanRL's.

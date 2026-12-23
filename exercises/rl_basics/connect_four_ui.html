@@ -372,7 +372,7 @@ $("run").onchange = () => { $("step").max = steps().length - 1; refresh(); };
   try { agents = await (await fetch("/api/agents")).json(); }
   catch { $("error").textContent = "Can't reach the agent. Start the Python server, then reload this page."; $("error").hidden = false; return; }
   $("run").innerHTML = Object.keys(agents).map(r => `<option value="${r}">practised vs ${
-    r.includes("attacker") ? "attacker" : "random"}, seed ${r.split("seed")[1]}</option>`).join("");
+    r.match(/-(\w+)_/)?.[1] ?? "random"}, seed ${r.split("seed")[1]}</option>`).join("");
   $("step").max = steps().length - 1;
   $("step").value = steps().length - 1;
   newGame();
