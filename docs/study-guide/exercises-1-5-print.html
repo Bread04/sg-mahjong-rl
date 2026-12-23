@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Teaching a computer Mahjong: Exercises 1–5</title>
+<title>Teaching a computer Mahjong: Exercises 1–5 and Phase 1</title>
 <!-- Source of exercises-1-5.pdf. Regenerate (Windows):
      msedge --headless --no-pdf-header-footer --print-to-pdf=exercises-1-5.pdf exercises-1-5-print.html -->
 <style>
@@ -55,18 +55,18 @@
   .cover { display: flex; flex-direction: column; justify-content: center; min-height: 250mm; }
   .big-q { font-size: 13pt; margin: 4px 0; }
   .num { font-variant-numeric: tabular-nums; }
-  table.compact { font-size: 8.8pt; }
-  table.compact td, table.compact th { padding: 1.5px 6px; }
-  .check .box { padding: 6px 12px; margin: 6px 0; font-size: 9.5pt; }
+  table.compact { font-size: 8.5pt; }
+  table.compact td, table.compact th { padding: 1px 6px; }
+  .check .box { padding: 4px 12px; margin: 5px 0; font-size: 9.2pt; }
 </style>
 </head>
 <body>
 
 <!-- ============================== COVER ============================== -->
 <section class="page cover">
-  <div class="kicker">merjong · study guide · Exercises 1–5</div>
+  <div class="kicker">merjong · study guide · Exercises 1–5 and Phase 1 so far</div>
   <h1>Teaching a computer to play Mahjong</h1>
-  <p class="lead">What we built in the first five exercises, the reinforcement-learning ideas behind
+  <p class="lead">What we built in the first five exercises and the start of the Mahjong engine, the reinforcement-learning ideas behind
   them, and what each one means for Mahjong. Written for someone who has never heard of
   reinforcement learning.</p>
 
@@ -78,7 +78,7 @@
     <text x="535" y="80" text-anchor="middle" font-size="17" font-weight="700">ENVIRONMENT</text>
     <text x="535" y="102" text-anchor="middle" font-size="12" fill="#666">the table and the game rules</text>
     <path d="M190 62 C 300 10, 340 10, 450 62" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#ah)"/>
-    <text x="320" y="26" text-anchor="middle" font-size="13" font-weight="600">ACTION: "discard the 9-bamboo"</text>
+    <text x="320" y="15" text-anchor="middle" font-size="13" font-weight="600">ACTION: "discard the 9-bamboo"</text>
     <path d="M450 110 C 340 162, 300 162, 190 110" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#ah)"/>
     <text x="320" y="160" text-anchor="middle" font-size="13" font-weight="600">STATE + REWARD: "new tiles on the table, +0 points"</text>
     <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#191919"/></marker></defs>
@@ -95,6 +95,7 @@
     <li>Exercise 4: steady learning (PPO)</li>
     <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
+    <li>Phase 1: building the table (tiles and wall)</li>
     <li>Glossary</li>
     <li>Check yourself</li>
   </ol>
@@ -727,9 +728,86 @@
   </div>
 </section>
 
+<!-- ============================== PHASE 1 ============================== -->
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1: building the table</div>
+  <h2>Every tile gets a number</h2>
+  <p>The exercises used small practice games. Now we build Mahjong itself, starting with the
+  tiles (<code>tiles.py</code>). A computer works with numbers, so each kind of tile gets one.</p>
+
+  <table>
+    <tr><th>Numbers</th><th>Tiles</th><th>Copies of each</th><th>Total</th></tr>
+    <tr><td>0–8</td><td>Bamboo 1–9</td><td>4</td><td class="num">36</td></tr>
+    <tr><td>9–17</td><td>Circles 1–9</td><td>4</td><td class="num">36</td></tr>
+    <tr><td>18–26</td><td>Characters 1–9</td><td>4</td><td class="num">36</td></tr>
+    <tr><td>27–30</td><td>Winds: East, South, West, North</td><td>4</td><td class="num">16</td></tr>
+    <tr><td>31–33</td><td>Dragons: Red, Green, White</td><td>4</td><td class="num">12</td></tr>
+    <tr><td>34–41</td><td>Flowers and seasons</td><td>1</td><td class="num">8</td></tr>
+    <tr><td>42–45</td><td>Animals: cat, rat, rooster, centipede</td><td>1</td><td class="num">4</td></tr>
+    <tr><td></td><td></td><td><b>Whole set</b></td><td class="num"><b>148</b></td></tr>
+  </table>
+
+  <h3>From number to tile</h3>
+  <div class="flow">
+    <div class="step">Tile 12</div><div class="arrow">→</div>
+    <div class="step">12 ÷ 9 = 1, remainder 3<small>suits: 0 bamboo, 1 circles, 2 characters</small></div><div class="arrow">→</div>
+    <div class="step">4 of circles<small>rank = remainder + 1</small></div>
+  </div>
+
+  <h3>A hand is 34 counters</h3>
+  <table>
+    <tr><th>Tile</th><th>1b</th><th>2b</th><th>3b</th><th>4b</th><th>…</th><th>East</th><th>…</th></tr>
+    <tr><td><b>How many I hold</b></td><td>2</td><td>0</td><td>1</td><td>0</td><td>…</td><td>1</td><td>…</td></tr>
+  </table>
+  <p>That is the hand 1b, 1b, 3b, East. The order you picked them up in doesn't matter, so counters hold
+  everything we need.</p>
+  <div class="key"><b>Why it helps:</b> "do I have a triplet?" becomes "is any counter 3 or more?".</div>
+  <div class="mj"><b>In Mahjong:</b> flowers and animals never go in the counters. They sit beside the
+  hand, just as they do on a real table.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>A wall you can replay</h2>
+  <p>Ali scores +8 on one wall and Bea scores +2 on another. Who is better? You can't tell: it could be
+  luck or skill. Give both the <b>same wall</b> and the starting luck is equal. A <b>seed</b> is a number
+  that names one exact shuffle, so wall 42 is the same every time (<code>wall.py</code>).</p>
+
+  <svg viewBox="0 0 640 118" width="100%" role="img" aria-label="The wall as one row: normal draws from the front, replacements from the back, last 15 tiles reserved">
+    <rect x="20" y="40" width="450" height="36" rx="6" fill="#eef5fd" stroke="#257de0" stroke-width="2"/>
+    <rect x="470" y="40" width="150" height="36" rx="6" fill="#fff4ee" stroke="#f47230" stroke-width="2"/>
+    <text x="245" y="63" text-anchor="middle" font-size="13">playable tiles</text>
+    <text x="545" y="63" text-anchor="middle" font-size="13">last 15</text>
+    <text x="20" y="26" font-size="12" font-weight="600">front → normal draws</text>
+    <text x="620" y="26" text-anchor="end" font-size="12" font-weight="600">replacements ← back</text>
+    <text x="320" y="102" text-anchor="middle" font-size="12" fill="#666">Every tile taken from either end leaves one fewer. At 15 left, normal draws stop.</text>
+  </svg>
+
+  <h3>Starting a hand</h3>
+  <div class="flow">
+    <div class="step">Deal<small>dealer 14, others 13</small></div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">Pause<small>dealt cat + rat? pays double</small></div><div class="arrow">→</div>
+    <div class="step">Replace<small>dealer first, from the back</small></div><div class="arrow">→</div>
+    <div class="step">Play</div>
+  </div>
+  <p>If a replacement is another flower or animal, replace that too, until a normal tile arrives.</p>
+
+  <h3>What we found in the old engine (v1)</h3>
+  <p>Its tile numbers match ours, and its draws matched on 10,000 walls. Its own checks pass too, but
+  running it on new cases showed three problems:</p>
+  <table>
+    <tr><th style="width:36%">What v1 does</th><th style="width:38%">Example</th><th>Should be</th></tr>
+    <tr><td>Takes triplets out before sequences</td><td>1b2b3b + three sequences + pair 1b1b scores <span class="no">0</span></td><td><span class="ok">4</span></td></tr>
+    <tr><td>Never rotates seat winds</td><td>Player 0 is East even when someone else deals</td><td>The dealer is East</td></tr>
+    <tr><td>Groups flowers wrongly</td><td>A group with one flower per seat scores <span class="no">1</span></td><td><span class="ok">2</span>, by the rules page</td></tr>
+  </table>
+  <div class="key"><b>Lesson:</b> passing checks only prove the cases someone thought of. That is why our
+  wall is tested on many random seeds, with rules such as "no tile is ever lost".</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
-  <div class="kicker">Part 9</div>
+  <div class="kicker">Part 10</div>
   <h2>Glossary</h2>
   <table class="compact">
     <tr><th style="width:21%">Term</th><th>Plain meaning, with a Mahjong example where it helps</th></tr>
@@ -741,6 +819,7 @@
     <tr><td><b>Baseline</b></td><td>The "usual" score that results are compared against (Ex 2).</td></tr>
     <tr><td><b>Bootstrapping</b></td><td>Using your own guess as part of the answer ("the rest of this hand is worth about +4").</td></tr>
     <tr><td><b>Clip</b></td><td>PPO's speed limit: a move's chance stops being pushed after changing about 20% in one study session.</td></tr>
+    <tr><td><b>Common random numbers</b></td><td>Comparing players on the same wall, so luck counts less.</td></tr>
     <tr><td><b>Confidence interval</b></td><td>A range that probably contains the true answer: "wins 55% ± 3%", not "won 4 of 7 tonight".</td></tr>
     <tr><td><b>Credit assignment</b></td><td>Working out which moves deserve credit for a result that came later.</td></tr>
     <tr><td><b>Deadly triad</b></td><td>Bootstrapping + learning from old moves + a neural network: together they can spiral out of control.</td></tr>
@@ -761,6 +840,7 @@
     <tr><td><b>Overfitting to an opponent</b></td><td>Getting good at beating one style and worse against others (Ex 5).</td></tr>
     <tr><td><b>Policy</b></td><td>The agent's habits: odds for each move in each situation.</td></tr>
     <tr><td><b>PPO</b></td><td>Learns habits with a coach and a clip (Ex 4). Our choice for Mahjong.</td></tr>
+    <tr><td><b>Property test</b></td><td>Checks a rule on many random cases: "no tile is ever lost".</td></tr>
     <tr><td><b>Q-value</b></td><td>The price of a move: points expected if I make it and play well afterwards.</td></tr>
     <tr><td><b>REINFORCE</b></td><td>Make moves likelier when things went better than usual (Ex 2).</td></tr>
     <tr><td><b>Replay buffer</b></td><td>A notebook of old moves, studied at random.</td></tr>
@@ -779,7 +859,7 @@
 
 <!-- ============================== 8. SELF CHECK ============================== -->
 <section class="page check">
-  <div class="kicker">Part 10</div>
+  <div class="kicker">Part 11</div>
   <h2>Check yourself</h2>
   <p>Try each one before reading the answer.</p>
 
@@ -834,8 +914,11 @@
   didn't change?<br><span class="muted">Answer: the player learns from the coach's feedback. A coach that
   guesses badly for longer gives poor lessons for longer.</span></div>
 
+  <div class="box"><b>14.</b> 17 tiles are left. You draw a flower and replace it with a normal tile. Can the
+  next player draw?<br><span class="muted">Answer: no. Two tiles were used, so 15 are left.</span></div>
+
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-23), ADRs 0004–0016, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-23), ADRs 0004–0017, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

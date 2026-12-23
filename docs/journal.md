@@ -320,3 +320,17 @@ The same in both: GAE maths, clipped policy loss, advantages normalised per pile
 So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle known differences is still to be decided.
 
 **Next:** `hand.py`: detect a winning hand and count how far a hand is from winning (shanten), compared with v1.
+
+## 2026-12-23: Tiles, written up late, and a third v1 finding
+**Question / hypothesis:** How should a computer store a Mahjong tile and a hand?
+**What I did:** `tiles.py` has been in the repo since the first commit (2f53dbe, 2026-11-13) but never had an entry. Wrote it up and compared it with v1. The printable guide now covers `tiles.py` and `wall.py`.
+**Result:** all 46 tile numbers mean the same tile in v1 and here.
+
+**Summary (Claude's summary for me to edit):**
+- Every tile is a number from 0 to 45. Suit and rank come from dividing by 9.
+- A hand is 34 counters, because the order of the tiles doesn't matter. Bonus tiles are kept beside it.
+- v1's flower groups are {34, 35, 38, 39} and {36, 37, 40, 41}. The rules page says a full group has one flower matching each seat, so it should be one per seat. With 34, 36, 38, 40, v1 gives 1 instead of 2. To settle in `scoring.py`.
+
+**My explain-back:** not done yet.
+
+**Next:** `hand.py`.
