@@ -165,3 +165,31 @@ Fair ablation on the round-3 settings (LR 2.5e-4, 300k), mean of the last 100 ga
 - **Why must the mask also be applied when recomputing logprobs during the update?** The ratio compares "chance now" with "chance when I played it". If the move was chosen from legal tiles only, the recomputed chance must be out of the same legal tiles. Otherwise the ratio measures the mask's absence, not a real change in style.
 
 **Next:** Exercise 5: PPO with action masking on a PettingZoo game, beating a random opponent > 90%. Also: add Exercise 4 to the study guide, and maybe a one-change experiment with bigger steps (e.g. a higher learning rate) with the clip on.
+
+## 2026-12-23: Exercise 5, PPO with action masking on Connect Four
+**Question / hypothesis:** Can Exercise 4's PPO beat a random opponent more than 90% of the time at a two-player game with illegal moves? And what does the mask buy?
+**What I did:** `exercises/rl_basics/connect_four.py` on branch `exercise-5-connect-four`. Tests first, including "the opponent wins on its reply, so the agent's last move gets −1". Setup in ADR 0013: random opponent, 50/50 who starts, γ 0.99, 500k agent moves, modes `mask` and `no-mask` (an illegal move loses), seeds 0, 1 and 2. Test: 1,000 new games per seed, draws don't count as wins.
+
+| Mode | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| mask | 97.4% (96.2–98.2) | 97.1% (95.9–98.0) | 98.5% (97.5–99.1) |
+| no-mask | 97.7% (96.6–98.5) | 97.5% (96.3–98.3) | 97.2% (96.0–98.1) |
+
+Win rate with its 95% interval. Two random players: whoever starts wins about 55% of games.
+
+**Result:** Target **met** on 3 of 3 seeds. Runs are in `runs/connect_four/`.
+
+**My explanation:** the agent didn't learn to block because it hasn't really lost much. An opponent that attacks aggressively would cause it to block.
+
+**Summary of what this exercise showed (Claude's summary for me to edit):**
+- One step for the agent is its own move plus the opponent's reply. If the reply wins, the −1 belongs to the agent's last move, its last chance to block. Recording 0 instead would make a loss look like a draw, and it would keep ignoring three in a row.
+- The mask made no clear difference to the final score: the intervals overlap. Without it, each run played 957–1,031 illegal moves in 500k and mostly learned to avoid them. Columns rarely fill up in games this short.
+- **Beating a random opponent is not playing well.** In 1,000 of its own games per seed, the masked agent finished its own win about 92% of the time, but blocked the opponent's only 10–15% of the time, no better than picking at random. It stacks the middle columns and wins in about 5 moves.
+- An agent only learns what its opponent punishes. That is the case for self-play in Phase 4: as the agent attacks better, its copy has to learn to block.
+- The coach's explained variance stayed low (about 0 to 0.2, against 0.8–0.9 in Exercise 4). A likely reason: almost every game is a win, so there is little left to explain.
+
+*Journal questions (Claude's draft answers for me to edit)*
+- **What did the mask buy?** Safety, not score, on this game: zero illegal moves from the first game on. I expect it to matter more in Mahjong, where most tiles aren't in your hand. Not tested yet.
+- **Does it block three in a row? Why might it not?** Mostly not. A random opponent usually misses its own winning move, so ignoring the threat rarely costs a game.
+
+**Next:** the visualiser (ADR 0012). Before Phase 1: compare our PPO with CleanRL's and note every difference here.
