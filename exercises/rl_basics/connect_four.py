@@ -1,6 +1,7 @@
-"""Exercise 5: PPO with action masking on Connect Four, against a random opponent.
+"""Exercise 5: PPO with action masking on Connect Four, against a scripted opponent.
 
 Run:   uv run python -m exercises.rl_basics.connect_four --seed 0 --mode mask   (or no-mask)
+       add --opponent attacker for the blocking experiment (ADR 0014)
 Watch: uv run tensorboard --logdir runs
 Needs the rl extra: uv sync --extra rl
 
@@ -46,8 +47,43 @@ TEST_SEED = 10_000  # test games use different dice from training games
 MODES = ("mask", "no-mask")
 
 
+# Every way to get four in a row: 69 rows of 4 squares, numbered 0-41 from the top left.
+LINES = np.array(
+    [
+        [(r + i * dr) * 7 + c + i * dc for i in range(4)]
+        for r in range(6)
+        for c in range(7)
+        for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1))
+        if r + 3 * dr < 6 and 0 <= c + 3 * dc < 7
+    ]
+)
+
+
+def winning_moves(obs: Obs, mask: Mask) -> list[int]:
+    """Columns where the player who moves next gets four in a row at once."""
+    mine = obs[0::2].astype(bool)
+    empty = ~(mine | obs[1::2].astype(bool))
+    lands = empty & np.append(~empty[7:], [True] * 7)  # empty, with a piece or the floor below
+    ready = LINES[mine[LINES].sum(axis=1) == 3]  # three of mine already
+    missing = ready[~mine[ready]]  # the fourth square of each
+    return sorted({int(s) % 7 for s in missing[lands[missing]] if mask[s % 7]})
+
+
+def threats(obs: Obs, mask: Mask) -> list[int]:
+    """Columns where the *other* player would win if it were their turn."""
+    return winning_moves(obs.reshape(-1, 2)[:, ::-1].reshape(-1), mask)
+
+
 def random_opponent(rng: np.random.Generator) -> Opponent:
     return lambda obs, mask: int(rng.choice(np.flatnonzero(mask)))
+
+
+def attacker(rng: np.random.Generator) -> Opponent:
+    """Random, but never misses a win: it punishes every threat the agent ignores (ADR 0014)."""
+    return lambda obs, mask: int(rng.choice(winning_moves(obs, mask) or np.flatnonzero(mask)))
+
+
+OPPONENTS = {"random": random_opponent, "attacker": attacker}
 
 
 class Table:
@@ -94,10 +130,18 @@ def wilson(wins: int, games: int, z: float = 1.96) -> tuple[float, float]:
     return (centre - spread) / scale, (centre + spread) / scale
 
 
-def evaluate(agent: Agent, use_mask: bool, games: int, seed: int) -> Counter[str]:
+def evaluate(
+    agent: Agent,
+    use_mask: bool,
+    games: int,
+    seed: int,
+    make_opponent: Callable[[np.random.Generator], Opponent] = random_opponent,
+) -> Counter[str]:
     """The test: favourite move every time (no dice), going first in every other game.
-    Counts win / draw / loss; "illegal" is how many of the losses were a full column."""
-    table = Table(random_opponent(np.random.default_rng(seed)))
+    Counts win / draw / loss; "illegal" is how many of the losses were a full column.
+    "threat": turns where the opponent threatened exactly one column and the agent had no win of
+    its own; "block": how many of those it blocked."""
+    table = Table(make_opponent(np.random.default_rng(seed)))
     result: Counter[str] = Counter()
     for game in range(games):
         table.reset(agent_first=game % 2 == 0)
@@ -107,13 +151,17 @@ def evaluate(agent: Agent, use_mask: bool, games: int, seed: int) -> Counter[str
             with torch.no_grad():
                 dist = agent.dist(torch.as_tensor(obs), torch.as_tensor(mask) if use_mask else None)
             action = int(dist.probs.argmax())
+            danger = threats(obs, mask)
+            if len(danger) == 1 and not winning_moves(obs, mask):
+                result["threat"] += 1
+                result["block"] += action == danger[0]
             reward, done = table.step(action)
         result[{1: "win", 0: "draw", -1: "loss"}[reward]] += 1
         result["illegal"] += not mask[action]
     return result
 
 
-def train(seed: int, mode: str, total_steps: int, run_dir: Path) -> Agent:
+def train(seed: int, mode: str, opponent: str, total_steps: int, run_dir: Path) -> Agent:
     """Exercise 4's loop (play, score, study), with the mask remembered alongside each move."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -122,7 +170,7 @@ def train(seed: int, mode: str, total_steps: int, run_dir: Path) -> Agent:
     opt = torch.optim.Adam(agent.parameters(), lr=LR)
     writer = SummaryWriter(str(run_dir))
 
-    tables = [Table(random_opponent(rng)) for _ in range(N_TABLES)]
+    tables = [Table(OPPONENTS[opponent](rng)) for _ in range(N_TABLES)]
     for table in tables:
         table.reset(agent_first=rng.random() < 0.5)
     recent: deque[int] = deque(maxlen=500)  # latest results: 1, 0 or -1
@@ -198,18 +246,20 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--mode", choices=MODES, default="mask")
+    p.add_argument("--opponent", choices=OPPONENTS, default="random")
     p.add_argument("--steps", type=int, default=TOTAL_STEPS)
     args = p.parse_args()
-    agent = train(
-        args.seed, args.mode, args.steps, Path(f"runs/connect_four/{args.mode}_seed{args.seed}")
-    )
+    name = args.mode if args.opponent == "random" else f"{args.mode}-{args.opponent}"
+    run_dir = Path(f"runs/connect_four/{name}_seed{args.seed}")
+    agent = train(args.seed, args.mode, args.opponent, args.steps, run_dir)
     games = 1000
-    result = evaluate(agent, args.mode == "mask", games, TEST_SEED + args.seed)
-    low, high = wilson(result["win"], games)
-    print(
-        f"TEST {args.mode} seed {args.seed}: {dict(result)}  "
-        f"win rate {result['win'] / games:.1%} (95% interval {low:.1%} to {high:.1%})"
-    )
+    for opponent, make_opponent in OPPONENTS.items():
+        result = evaluate(agent, args.mode == "mask", games, TEST_SEED + args.seed, make_opponent)
+        low, high = wilson(result["win"], games)
+        print(
+            f"TEST {name} seed {args.seed} vs {opponent}: {dict(result)}  "
+            f"win rate {result['win'] / games:.1%} (95% interval {low:.1%} to {high:.1%})"
+        )
 
 
 if __name__ == "__main__":

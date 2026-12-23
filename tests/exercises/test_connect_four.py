@@ -65,6 +65,58 @@ def test_random_opponent_only_plays_legal_columns() -> None:
     assert {opponent(np.zeros(84), mask) for _ in range(100)} == {1, 4}
 
 
+def test_winning_moves_agree_with_the_real_game() -> None:
+    # On random boards, try every legal column in a second copy of the game and see which ones win.
+    rng = np.random.default_rng(0)
+    table, trial = C4.Table(_always(0)), C4.raw_env()
+    found = 0
+    for _ in range(25):
+        table.env.reset()
+        moves: list[int] = []
+        while not table.env.terminations["player_0"]:
+            obs, mask = table.observe()
+            truth = []
+            for column in np.flatnonzero(mask).tolist():
+                trial.reset()
+                for move in [*moves, column]:
+                    trial.step(move)
+                if trial.terminations["player_0"] and any(trial.rewards.values()):
+                    truth.append(column)
+            assert C4.winning_moves(obs, mask) == truth
+            found += len(truth)
+            moves.append(int(rng.choice(np.flatnonzero(mask))))
+            table.env.step(moves[-1])
+    assert found > 25  # the boards really did contain wins
+
+
+def test_attacker_takes_a_win_and_otherwise_plays_any_legal_column() -> None:
+    attacker = C4.attacker(np.random.default_rng(0))
+    table = C4.Table(attacker)
+    table.reset(agent_first=True)
+    table.env.board = [0] * 35 + [2, 2, 2, 0, 1, 1, 0]  # the attacker (2) can win at column 3
+    assert table.step(4) == (-1, True)
+    mask = np.array([False, True, False, False, True, False, False])
+    assert {attacker(np.zeros(84, np.float32), mask) for _ in range(100)} == {1, 4}
+
+
+@pytest.mark.parametrize(("blocks", "result"), [(True, "win"), (False, "loss")])
+def test_evaluation_counts_threats_and_blocks(blocks: bool, result: str) -> None:
+    class Stacker(C4.Agent):
+        """Stacks column 1. If `blocks`, it plays column 0 once the opponent has three there."""
+
+        def dist(self, obs, mask=None):  # type: ignore[no-untyped-def]
+            theirs = obs.reshape(6, 7, 2)[:, 0]
+            danger = theirs[:, 1].sum() == 3 and theirs[:, 0].sum() == 0
+            return torch.distributions.Categorical(
+                probs=torch.eye(7)[0 if blocks and danger else 1]
+            )
+
+    # Game 1: the agent goes first and wins the race. Game 2: it goes second and faces one threat.
+    counts = C4.evaluate(Stacker(84, 7), True, games=2, seed=0, make_opponent=lambda _: _always(0))
+    assert (counts["threat"], counts["block"]) == (1, int(blocks))
+    assert counts[result] == (2 if blocks else 1)
+
+
 def test_evaluation_counts_every_game_and_a_masked_agent_never_plays_illegally() -> None:
     torch.manual_seed(0)
     result = C4.evaluate(C4.Agent(84, 7), use_mask=True, games=40, seed=0)

@@ -551,6 +551,10 @@ A random opponent usually misses its winning move, so not blocking rarely costs 
 only learns what its opponent punishes.** An opponent that attacks would teach it to block; that is
 what self-play is for (Phase 4).
 
+**We tried to fix it (ADR 0014).** We swapped in an opponent that never misses a winning move. Blocking
+against it only rose from about 10% to 21%. That opponent finishes attacks but doesn't build them,
+so it threatened only about 7 times per 100 games. A lesson has to be *punished* and *common*.
+
 ### 4.6 See it for yourself
 
 ```

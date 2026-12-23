@@ -160,7 +160,7 @@ button.slot:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
     <section aria-labelledby="h-practice">
       <div class="row">
         <h2 id="h-practice">How much has it practised?</h2>
-        <label class="soft">Agent <select id="seed"></select></label>
+        <label class="soft">Agent <select id="run"></select></label>
       </div>
       <input type="range" id="step" min="0" value="0" aria-labelledby="h-practice">
       <div class="ends"><span>Untrained</span><b id="step-label"></b><span>Fully trained</span></div>
@@ -186,7 +186,7 @@ button.slot:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 <script>
 const $ = id => document.getElementById(id);
 const N = 7, THINK_MS = 900;
-// A real position where all three trained agents put about 99% on column 4, which is full.
+// A real position where all three agents that practised vs random put about 99% on column 4, which is full.
 const FULL_COLUMN = [3, 5, 1, 3, 3, 5, 3, 2, 3, 3];
 let agents = {}, data = null, moves = [], agentFirst = true;
 let mode = "play", masked = true;
@@ -197,7 +197,7 @@ let busy = true, timer = 0, finishing = false, dropping = false;
 const pct = p => p === 0 ? "0%" : p < .005 ? "<1%" : Math.round(p * 100) + "%";
 const signed = x => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(2);
 const favourite = p => p.after.indexOf(Math.max(...p.after));
-const steps = () => agents[$("seed").value];
+const steps = () => agents[$("run").value];
 const other = () => mode === "play" ? "You" : "Random opponent";
 
 async function refresh() {
@@ -206,7 +206,7 @@ async function refresh() {
   busy = true;
   try {
     const r = await fetch("/api/analyse", {method: "POST", body: JSON.stringify({
-      seed: +$("seed").value, step: steps()[+$("step").value], moves, agent_first: agentFirst})});
+      run: $("run").value, step: steps()[+$("step").value], moves, agent_first: agentFirst})});
     const answer = await r.json();
     if (mine !== ask) return;
     if (!r.ok) throw new Error(answer.error);
@@ -366,12 +366,13 @@ $("next").onclick = next;
 $("finish").onclick = () => { finishing = true; next(); };
 $("example").onclick = () => { setMode("watch"); masked = false; $("first").checked = true; newGame([...FULL_COLUMN]); };
 $("step").oninput = refresh;
-$("seed").onchange = () => { $("step").max = steps().length - 1; refresh(); };
+$("run").onchange = () => { $("step").max = steps().length - 1; refresh(); };
 
 (async () => {
   try { agents = await (await fetch("/api/agents")).json(); }
   catch { $("error").textContent = "Can't reach the agent. Start the Python server, then reload this page."; $("error").hidden = false; return; }
-  $("seed").innerHTML = Object.keys(agents).map(s => `<option value="${s}">seed ${s}</option>`).join("");
+  $("run").innerHTML = Object.keys(agents).map(r => `<option value="${r}">practised vs ${
+    r.includes("attacker") ? "attacker" : "random"}, seed ${r.split("seed")[1]}</option>`).join("");
   $("step").max = steps().length - 1;
   $("step").value = steps().length - 1;
   newGame();

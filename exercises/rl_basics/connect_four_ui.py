@@ -20,33 +20,28 @@ import numpy as np
 import torch
 from pettingzoo.classic.connect_four.connect_four import raw_env
 
-from exercises.rl_basics.connect_four import GAMMA, LAM, N_ACTIONS, OBS_DIM
+from exercises.rl_basics.connect_four import GAMMA, LAM, LINES, N_ACTIONS, OBS_DIM
 from exercises.rl_basics.ppo import Agent
 from exercises.rl_basics.returns import gae
 
 PAGE = Path(__file__).with_suffix(".html")
 
 
-def find_agents(runs: Path) -> dict[int, dict[int, Path]]:
-    """Saved copies of the masked agents: seed -> practice moves so far -> file."""
+def find_agents(runs: Path) -> dict[str, dict[int, Path]]:
+    """Saved copies of the masked agents: run name -> practice moves so far -> file."""
     return {
-        int(run.name.removeprefix("mask_seed")): {
-            int(f.stem.removeprefix("agent_")): f for f in sorted(run.glob("agent_*.pt"))
-        }
-        for run in sorted(runs.glob("mask_seed*"))
+        run.name: {int(f.stem.removeprefix("agent_")): f for f in sorted(run.glob("agent_*.pt"))}
+        for pattern in ("mask_seed*", "mask-attacker_seed*")  # ADR 0013, ADR 0014
+        for run in sorted(runs.glob(pattern))
         if any(run.glob("agent_*.pt"))
     }
 
 
 def winning_line(board: list[int]) -> list[int]:
     """The four squares that won (numbered 0-41 from the top left), or [] if nobody has."""
-    for r in range(6):
-        for c in range(7):
-            for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
-                if r + 3 * dr < 6 and 0 <= c + 3 * dc < 7:
-                    line = [(r + i * dr) * 7 + c + i * dc for i in range(4)]
-                    if board[line[0]] and len({board[s] for s in line}) == 1:
-                        return line
+    for line in LINES.tolist():
+        if board[line[0]] and len({board[s] for s in line}) == 1:
+            return line
     return []
 
 
@@ -101,7 +96,7 @@ def make_server(runs: Path, port: int) -> ThreadingHTTPServer:
             if self.path == "/":
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/api/agents":
-                self._json(200, {seed: list(copies) for seed, copies in agents.items()})
+                self._json(200, {run: list(copies) for run, copies in agents.items()})
             else:
                 self._json(404, {"error": "not found"})
 
@@ -113,7 +108,7 @@ def make_server(runs: Path, port: int) -> ThreadingHTTPServer:
                 q = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 agent = Agent(OBS_DIM, N_ACTIONS)
                 # Only files found at startup can be opened, whatever the request says.
-                path = agents[q["seed"]][q["step"]]
+                path = agents[q["run"]][q["step"]]
                 agent.load_state_dict(torch.load(path, weights_only=True))
                 self._json(200, analyse(agent, list(q["moves"]), bool(q["agent_first"])))
             except (KeyError, TypeError, ValueError) as e:

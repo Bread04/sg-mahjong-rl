@@ -72,10 +72,10 @@ def test_server_serves_the_page_answers_and_refuses_bad_requests(
         with urllib.request.urlopen(url) as r:
             assert b"<!DOCTYPE html>" in r.read()
         with urllib.request.urlopen(f"{url}/api/agents") as r:
-            assert json.load(r) == {"0": [51200]}
-        good = {"seed": 0, "step": 51200, "moves": [3], "agent_first": True}
+            assert json.load(r) == {"mask_seed0": [51200]}
+        good = {"run": "mask_seed0", "step": 51200, "moves": [3], "agent_first": True}
         assert analyse(good)["result"] is None
-        for bad in ({**good, "step": 1}, {**good, "moves": [9]}, {"seed": 0}, []):
+        for bad in ({**good, "step": 1}, {**good, "moves": [9]}, {"run": "mask_seed0"}, []):
             with pytest.raises(urllib.error.HTTPError) as e:
                 analyse(bad)
             assert e.value.code == 400

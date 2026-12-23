@@ -193,3 +193,26 @@ Win rate with its 95% interval. Two random players: whoever starts wins about 55
 - **Does it block three in a row? Why might it not?** Mostly not. A random opponent usually misses its own winning move, so ignoring the threat rarely costs a game.
 
 **Next:** the visualiser (ADR 0012). Before Phase 1: compare our PPO with CleanRL's and note every difference here.
+
+## 2026-12-23: Does an attacking opponent teach it to block?
+**Question / hypothesis:** I played the Exercise 5 agent and it didn't defend itself at all. My prediction: an opponent that attacks aggressively will cause it to block.
+**What I did:** ADR 0014, branch `exercise-5-attacker`. One change from Exercise 5: the practice opponent plays randomly but always takes a winning move. Same network, settings, budget and seeds. All six agents then played 1,000 games against each opponent (seeds 0 / 1 / 2).
+
+| Practised against | Tested against | Win rate | Blocks |
+|---|---|---|---|
+| random | random | 97.4 / 97.1 / 98.5% | 10 / 13 / 14% |
+| random | attacker | 90.1 / 91.1 / 92.1% | 14 / 4 / 12% |
+| attacker | random | 98.4 / 97.7 / 97.9% | 11 / 19 / 26% |
+| attacker | attacker | 92.4 / 92.5 / 92.3% | 20 / 18 / 25% |
+
+"Blocks" = how often it stops a single immediate threat when it can't win itself. Each rate comes from only 60-118 threats, so single-seed numbers are rough (for example 20% means about 13-31%).
+
+**Result:** a small gain at most. Added over the three seeds, blocking against the attacker went from 22 of 217 (10%) to 43 of 202 (21%). It still ignores about 4 threats in 5.
+
+**Summary of what this showed (Claude's summary for me to edit):**
+- Punishing a mistake isn't enough if the mistake is rare. This attacker *finishes* attacks but doesn't *build* them: its other moves are random, so it threatens only about 7 times per 100 games.
+- Racing to win in about 5 moves still wins over 90% of games, so the agent had little reason to change style.
+- It also became sure of itself early (entropy fell from about 0.6 to 0.2 by 150k moves), so it seldom tried blocking. That this held it back is a guess, not tested.
+- So this wasn't a full test of my prediction: the opponent wasn't really aggressive.
+
+**Next:** decide whether to try an opponent that builds attacks, or leave defence to self-play in Phase 4.
