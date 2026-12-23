@@ -9,7 +9,7 @@ Do these first, on environments where you know what "working" looks like.
 | 2 | `rl_basics/reinforce.py` | REINFORCE with a value baseline | CartPole-v1 mean return ≥ 475 |
 | 3 | `rl_basics/dqn.py` | DQN with replay buffer and target network | CartPole-v1 mean return ≥ 475 |
 | 4 | `rl_basics/ppo.py` | PPO-clip with GAE, minibatches, vectorised envs | LunarLander-v3 mean return ≥ 200 |
-| 5 | (your choice) | PPO with **action masking** on a PettingZoo game | beats a random opponent > 90% |
+| 5 | `rl_basics/connect_four.py` | PPO with **action masking** on Connect Four | beats a random opponent > 90% |
 
 Rules:
 - AI writes and explains the code; you explain it back in your own words before the PR

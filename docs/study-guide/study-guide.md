@@ -7,7 +7,8 @@ Plain words, pictures, and Mahjong examples for everything we build. Exercises 1
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
 - [Part 3: Exercise 4, PPO](#part-3-exercise-4-ppo)
-- [Part 4: How the exercises build on each other](#part-4-how-the-exercises-build-on-each-other)
+- [Part 4: Exercise 5, action masking](#part-4-exercise-5-action-masking)
+- [Part 5: How the exercises build on each other](#part-5-how-the-exercises-build-on-each-other)
 
 ---
 
@@ -195,6 +196,7 @@ habit can change per study session. See Part 3.
 | **Rollout** | A stretch of play collected before studying | 16 tables × 1,024 moves |
 | **Vectorised envs** | Many copies of the game running side by side | Playing 16 tables at once |
 | **Action masking** | Give illegal moves zero chance before choosing | You can't discard a tile you don't hold |
+| **Self-play** | The opponent is a copy of the agent, so it improves as the agent does (Phase 4) | Practising against yourself, one week older |
 | **Ablation** | Remove one part, to see what it was for | Play without the clip, see what breaks |
 | **Reproducible** | Same seed, same result | Re-run a strange result exactly, to investigate it |
 | **Confidence interval** | A range that probably holds the true answer | "Wins 55% ± 3%", not "won 4 of 7 tonight" |
@@ -468,7 +470,115 @@ meaningless. Ex 3 hinted at this too: stale moves misled DQN.
 
 ---
 
-## Part 4: How the exercises build on each other
+## Part 4: Exercise 5, action masking
+
+**Goal:** beat a random opponent at Connect Four more than 90% of the time, on 3 seeds.
+**Result:** met, 97–98% on every seed. But it hardly ever blocks, and section 4.5 shows why.
+
+### 4.1 The game, as the agent sees it
+
+```
+   . . . . . . .      84 numbers in = 42 squares x 2 questions:
+   . . . . . . .        "is MY piece here?"   "is THEIR piece here?"
+   . . . . . . .
+   . . . O . . .      "My" means whoever is about to move, so one agent
+   . . . X . . .      can play either side.
+   . O . X . . .
+                      plus a MASK: 1 = legal column, 0 = full column
+```
+
+Rewards: win **+1**, loss **−1**, everything else **0**. Same brains as Exercise 4, with new sizes:
+84 → 64 → 64 → 7 column scores (player), and 84 → 64 → 64 → 1 forecast (coach).
+
+### 4.2 The mask, with numbers
+
+The middle column (4) is full, and it happens to be the favourite:
+
+| Column | 1 | 2 | 3 | 4 (full) | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Before the mask | 6% | 6% | 16% | **44%** | 16% | 6% | 6% |
+| After the mask | 11% | 11% | 29% | **0%** | 29% | 11% | 11% |
+
+In Mahjong: you can only discard tiles you hold.
+
+### 4.3 One step = my move + their reply
+
+```
+   agent plays ──► opponent replies ──► agent sees the new board
+                         │
+                         └── the reply wins the game?  the agent's move gets −1
+```
+
+The −1 lands on the agent's *last* move, its last chance to block. Record 0 instead, and a loss
+looks like a draw: the agent would never learn that ignoring three in a row is dangerous. In
+Mahjong, that is dealing in without being told you paid.
+
+### 4.4 The code, mapped (`exercises/rl_basics/connect_four.py`)
+
+| Code | Idea |
+|---|---|
+| `Table.step()` | my move, then their reply; returns my reward |
+| `Table.observe()` | the board from my side, plus the mask |
+| `train()` | Exercise 4's loop, remembering the mask next to each move |
+| `evaluate()` | the test: favourite move every time, going first in every other game |
+| `wilson()` | the 95% interval for a win rate |
+
+```python
+self.env.step(action)  # my move
+if not self._over():
+    self._reply()  # theirs, inside the same step
+return self.env.rewards[self.seat], self._over()  # so a losing reply is MY −1
+```
+
+### 4.5 Results
+
+| Mode | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| mask | 97.4% (96.2–98.2) | 97.1% (95.9–98.0) | 98.5% (97.5–99.1) |
+| no-mask | 97.7% (96.6–98.5) | 97.5% (96.3–98.3) | 97.2% (96.0–98.1) |
+
+**The mask made no clear difference here.** Without it, each run played about 1,000 illegal moves in
+500,000 and mostly learned to avoid them. Columns rarely fill up in games this short.
+
+**A high win rate hid a big gap.** The masked agents, in 1,000 of their own games per seed:
+
+```
+   can win right now      → takes the win     ██████████████████  ~92%
+   opponent about to win  → blocks it         ██▌                 10–15%  (no better than chance)
+```
+
+A random opponent usually misses its winning move, so not blocking rarely costs anything. **An agent
+only learns what its opponent punishes.** An opponent that attacks would teach it to block; that is
+what self-play is for (Phase 4).
+
+### 4.6 Self-check
+
+<details><summary>1. The opponent wins right after your move. Which move gets the −1?</summary>
+
+Your last one. It was your last chance to block.
+</details>
+
+<details><summary>2. Why did the agent learn to attack but not to block?</summary>
+
+It rarely lost by ignoring a threat, so there was almost nothing to learn from. An opponent that
+attacks would punish it every time.
+</details>
+
+<details><summary>3. 97% wins with the mask and 97% without. Is masking useless?</summary>
+
+No. It made no clear difference in *this* game, where full columns are rare. We expect more from it
+in Mahjong, where most moves are illegal, but that is untested.
+</details>
+
+<details><summary>4. Why report 95% intervals instead of just the win rate?</summary>
+
+1,000 games still contain luck. The interval says where the true rate plausibly is; the target is
+met because even its low end is above 90%.
+</details>
+
+---
+
+## Part 5: How the exercises build on each other
 
 ```
  Ex 1  RETURNS & GAE     "who deserves credit?"           → return, γ, done, value, GAE
@@ -483,8 +593,8 @@ meaningless. Ex 3 hinted at this too: stale moves misled DQN.
  Ex 4  PPO               habits + fair coach + a fence    → actor, critic, ratio, clip,
    │                      3 of 3 seeds at 2M steps           masking (built, not yet used)
    │
- Ex 5  PPO + MASKING     a real two-player board game     → beat a random opponent > 90%
-   │   (next)
+ Ex 5  PPO + MASKING     a real two-player board game     → mask, their reply is part of my step
+   │                      97–98% against random, but it doesn't block
    ▼
  MAHJONG
 ```
