@@ -345,6 +345,9 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 - With 3 sets and two pairs it says 1 away and waits for nothing. The hand is ready.
 - Thirteen Wonders scores 8 but never counts as a win.
 
-**My explain-back:** not done yet.
+**My explain-back:**
+- 3 sets, E E and R R: ready, "E and R" win.
+- 5b 5b 5b on the table, 3b 4b in hand: "there's already 3 5s but there's one more 5". The three on the table are locked, but the fourth 5b could still complete 3b 4b 5b.
+- Why not change our code to match v1? I didn't understand at first. After the homework example, I decided to follow the rules PDF completely (ADR 0019).
 
-**Next:** `scoring.py`. First decide how to treat v1's bugs in the 10,000-game comparison.
+**Next:** `scoring.py`, following the PDF.
