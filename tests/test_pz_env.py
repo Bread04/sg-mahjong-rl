@@ -59,6 +59,7 @@ def test_my_hand_and_an_offered_tile() -> None:
 def test_nothing_is_on_offer_on_your_own_turn() -> None:
     game = started({}, draws="9b 8c")
     discard(game, "9b")
+    assert game.offer is None
     assert not observe(game, 1)[OFFER : ROB + 1].any()
 
 
@@ -88,6 +89,20 @@ def test_a_concealed_kong_has_its_own_row() -> None:
     grid = observe(game, 3)
     assert marked(grid[HIDDEN_KONGS + 1]) == counts("RRRR")
     assert not grid[PONGS + 1].any()
+
+
+def test_an_open_kong_shows_four_tiles() -> None:
+    game = started({2: "RRR"}, draws="R")
+    discard(game, "R", {2: do("kong", "R")})
+    assert marked(observe(game, 0)[PONGS + 2]) == counts("RRRR")
+
+
+def test_repeated_discards_and_the_round_wind() -> None:
+    game = Game(Wall.from_seed(3), round_wind=tile("W"))
+    game.discards[1] += tiles("9b E 9b")
+    grid = observe(game, 0)
+    assert marked(grid[DISCARDS + 1]) == counts("99b E")
+    assert marked(grid[ROUND_WIND]) == counts("W")
 
 
 def test_a_kong_you_can_rob_is_flagged() -> None:
