@@ -56,9 +56,16 @@ def test_greedy_throws_a_lone_wind_before_a_useful_tile() -> None:
     assert choice(game) == tile("W")
 
 
-def test_greedy_pongs_a_dragon_that_helps() -> None:
-    game = offered("RR 123b 456c 78k 9c 1k 5b", "R")
-    assert choice(game) == number(game, do("pong", "R"))
+@pytest.mark.parametrize("scoring", ["R", "S", "E"])  # a dragon, its own wind, the round wind
+def test_greedy_pongs_a_scoring_tile_that_helps(scoring: str) -> None:
+    game = offered(f"{scoring}{scoring} 123b 456c 78k 9c 1k 5b", scoring)
+    assert choice(game) == number(game, do("pong", scoring))
+
+
+def test_greedy_leaves_a_wind_that_scores_nothing() -> None:
+    game = offered("WW 123b 456c 78k 9c 1k 5b", "W")
+    assert do("pong", "W") in game.legal_actions()
+    assert choice(game) == number(game, PASS)
 
 
 def test_greedy_skips_a_claim_that_leaves_the_hand_worthless() -> None:
