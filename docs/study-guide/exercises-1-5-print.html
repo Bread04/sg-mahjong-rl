@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Teaching a computer Mahjong: Exercises 1–5 and Phase 1</title>
+<title>Teaching a computer Mahjong: Exercises 1–5 and Phases 1–2</title>
 <!-- Source of exercises-1-5.pdf. Regenerate (Windows):
      msedge --headless --no-pdf-header-footer --print-to-pdf=exercises-1-5.pdf exercises-1-5-print.html -->
 <style>
@@ -1202,6 +1202,37 @@
   or just getting lucky.</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 2</div>
+  <h2>Better, or just lucky?</h2>
+  <p>We built two players that never learn, and a fair way to compare any two players.</p>
+  <table>
+    <tr><td style="width:16%"><b>Random</b></td><td>Plays any legal move.</td></tr>
+    <tr><td><b>Greedy</b></td><td>Follows rules: win if it can, throw the tile that leaves it closest to winning, and claim a
+    tile only if that helps and the hand can still score. It isn't AI.</td></tr>
+  </table>
+  <h3>Same tiles, every seat</h3>
+  <table>
+    <tr><th style="width:28%">The same deal, four times</th><th>East</th><th>South</th><th>West</th><th>North</th></tr>
+    <tr><td>Hand 1</td><td><b class="ok">Greedy</b></td><td>random</td><td>random</td><td>random</td></tr>
+    <tr><td>Hand 2</td><td>random</td><td><b class="ok">Greedy</b></td><td>random</td><td>random</td></tr>
+    <tr><td>Hand 3</td><td>random</td><td>random</td><td><b class="ok">Greedy</b></td><td>random</td></tr>
+    <tr><td>Hand 4</td><td>random</td><td>random</td><td>random</td><td><b class="ok">Greedy</b></td></tr>
+  </table>
+  <p>The four hands share their tiles, so together they count as one piece of evidence.</p>
+  <h3>The result, over 1,000 deals</h3>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="card"><h4 class="ok">+$7.88 a hand</h4>what greedy won, on average</div>
+    <div class="card"><h4>$7.43 to $8.33</h4>the 95% range, all above zero</div>
+    <div class="card"><h4>66%</h4>of hands won by greedy</div>
+  </div>
+  <p>So greedy really is better than random. As a check, greedy against three copies of itself scores exactly $0.</p>
+  <div class="key"><b>Two rules for a fair test:</b> choose the number of hands before you start, because stopping when you
+  like the answer lets luck decide. And to halve the range, play four times as many hands.</div>
+  <div class="mj"><b>What greedy can't do:</b> defend. When four greedy players meet, about three hands in four end because
+  somebody threw the winning tile. A trained AI has room to do better.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -1325,7 +1356,7 @@
   <span class="muted">Answer: no. It checks the format, not the rules. Our own tests have to catch that.</span></div>
 
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-24), ADRs 0004–0025, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-24), ADRs 0004–0026, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

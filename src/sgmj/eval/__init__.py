@@ -1,6 +1,6 @@
-"""Evaluation harness (Phase 2). Build this BEFORE any training.
+"""Is one player better than another, or just luckier? (ADR 0026)
 
-- Duplicate play: each wall seed is replayed 4x with seats rotated, cancelling deal luck.
-- Metrics: placement distribution, mean points/hand, win rate, deal-in rate.
-- Always report confidence intervals; never claim "better" from a point estimate.
+    duplicate.py  same tiles in every seat, and a scorecard with a 95% range (done)
+
+Never claim "better" from an average without its range.
 """

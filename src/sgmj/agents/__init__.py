@@ -1,6 +1,6 @@
-"""Baseline agents (Phase 2): random, greedy-shanten, rule-based.
+"""Players. Each one is a function: act(observation, action_mask) -> action number (ADR 0025).
 
-Every agent exposes the same interface the RL agent will:
-    act(observation, action_mask) -> action
-so the evaluation harness can pit any agent against any other.
+    baselines.py  random and greedy players (done)
+
+The evaluation (`sgmj.eval`) can pit any player against any other, trained ones included.
 """
