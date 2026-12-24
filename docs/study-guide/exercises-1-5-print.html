@@ -101,7 +101,7 @@
     <li>Exercise 4: steady learning (PPO)</li>
     <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
-    <li>Phase 1: building the table (tiles, wall, hands and scoring)</li>
+    <li>Phase 1: building the table (tiles, wall, hands, scoring and the referee)</li>
     <li>Glossary</li>
     <li>Check yourself</li>
   </ol>
@@ -901,7 +901,7 @@
     <div class="card"><h4>Careful hint</h4>Closer +1, away −1. <span class="ok">Going back and forth earns 0.</span>
     This is <b>potential-based reward shaping</b>.</div>
   </div>
-  <div class="key"><b>Our plan:</b> start with money. Test hints only if learning is too slow (Phase 4).</div>
+  <div class="key"><b>Our plan:</b> start with money only, then test training with and without hints in Phase 4.</div>
 </section>
 
 <section class="page">
@@ -964,6 +964,78 @@
   </table>
   <div class="key"><b>Why no concealed point in the last row?</b> You took the red dragon from a discard, so the hand
   isn't fully concealed.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>The referee: running a whole hand</h2>
+  <p>The tiles, wall, hand and scoring code each answer one question. <code>game.py</code> puts them together and
+  runs the table. It doesn't play or give advice. It asks a player, waits for the answer, and moves on.</p>
+  <div class="flow">
+    <div class="step">Draw<br>a tile</div><div class="arrow">→</div>
+    <div class="step">Win, kong<br>or discard?</div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">Can anyone use<br>the discard?</div><div class="arrow">→</div>
+    <div class="step">Yes: they take it,<br>then discard</div><div class="arrow">/</div>
+    <div class="step">No: the next<br>player draws</div>
+  </div>
+  <h3>Its four jobs</h3>
+  <table>
+    <tr><th style="width:24%">Job</th><th>At the table</th><th style="width:33%">For the AI</th></tr>
+    <tr><td><b>Run the turns</b></td><td>Deals, hands out tiles, says whose move it is</td><td>The state</td></tr>
+    <tr><td><b>Say what's allowed</b></td><td>"You may pong this, or pass"</td><td>The legal actions (the mask)</td></tr>
+    <tr><td><b>Settle clashes</b></td><td>Decides who gets a tile that several players want</td><td>What happens next</td></tr>
+    <tr><td><b>Handle the money</b></td><td>Every payment, and when it happened</td><td>The reward</td></tr>
+  </table>
+  <h3>Who gets the tile?</h3>
+  <p>Ali discards <span class="t">5b</span>. Bala plays next, then Siti, then Mei.</p>
+  <table>
+    <tr><th style="width:14%">Player</th><th>Holds</th><th>The referee asks</th><th>Answer</th></tr>
+    <tr><td><b>Bala</b></td><td><span class="set "><span class="t">3b</span><span class="t">4b</span></span></td><td>Chow or pass?</td><td>Chow</td></tr>
+    <tr><td><b>Siti</b></td><td><span class="set "><span class="t">5b</span><span class="t">5b</span></span></td><td>Pong or pass?</td><td class="ok">Pong ← gets it</td></tr>
+    <tr><td><b>Mei</b></td><td>Nothing that fits</td><td class="muted">Not asked</td><td></td></tr>
+  </table>
+  <div class="flow">
+    <div class="step"><b>Win</b><small>nearest player first</small></div><div class="arrow">beats</div>
+    <div class="step"><b>Pong or kong</b><small>any player</small></div><div class="arrow">beats</div>
+    <div class="step"><b>Chow</b><small>next player only</small></div>
+  </div>
+  <div class="key"><b>Everyone answers before anyone gets the tile,</b> and nobody sees the other answers. Giving
+  Bala the tile straight away would rob Siti of it. One exception to "nearest first": Thirteen Wonders always wins.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>What you may do, and what you missed</h2>
+  <h3>From allowed moves to the action mask</h3>
+  <p>The AI gives every possible move a score, even illegal ones. The mask removes the illegal ones before it
+  chooses. Siti is asked about that <span class="t">5b</span> (made-up scores):</p>
+  <table>
+    <tr><th>Move</th><th>AI's score</th><th>Mask</th><th>Chance</th></tr>
+    <tr><td>Discard <span class="t">9c</span></td><td class="num">3.0</td><td class="no num">0</td><td class="num">0%: not her turn</td></tr>
+    <tr><td>Chow</td><td class="num">2.5</td><td class="no num">0</td><td class="num">0%: not the next player</td></tr>
+    <tr><td>Pong</td><td class="num">2.0</td><td class="ok num">1</td><td class="num"><b>73%</b></td></tr>
+    <tr><td>Pass</td><td class="num">1.0</td><td class="ok num">1</td><td class="num"><b>27%</b></td></tr>
+  </table>
+  <div class="key"><b>Legal is not the same as wise.</b> The mask still allows a dangerous discard. Avoiding it is
+  what the AI has to learn.</div>
+  <h3>Missed discards</h3>
+  <p>In a new hand, Siti holds <span class="set "><span class="t">2k</span><span class="t">3k</span></span> and wins with <span class="t">1k</span> or <span class="t">4k</span>.</p>
+  <table>
+    <tr><th style="width:36%">What happens</th><th>Can Siti win on it?</th></tr>
+    <tr><td>Ali discards <span class="t">4k</span></td><td><span class="ok">Yes</span>, but she passes</td></tr>
+    <tr><td>Bala discards <span class="t">4k</span></td><td><span class="no">No.</span> She missed it, so it is blocked</td></tr>
+    <tr><td>Siti takes her own turn</td><td>The block is lifted</td></tr>
+    <tr><td>Mei discards <span class="t">4k</span></td><td><span class="ok">Yes</span> again</td></tr>
+  </table>
+  <p class="muted">Discarding 4k herself blocks it in the same way. Drawing the winning tile herself is always allowed.</p>
+  <h3>How we know the referee is right</h3>
+  <div class="grid2">
+    <div class="card"><h4>Rigged walls</h4>Most of the 38 tests stack the wall, so every tile is known in advance.</div>
+    <div class="card"><h4>Testing the tests</h4>We broke 18 rules on purpose. The tests caught 17, and we
+    strengthened one to catch the last.</div>
+  </div>
+  <div class="mj"><b>Not finished:</b> some dangerous discards should make one player pay for everyone. That comes
+  next, and the AI shouldn't train before then, or it would learn that those discards are cheap.</div>
 </section>
 
 <!-- ============================== 7. GLOSSARY ============================== -->
@@ -1080,8 +1152,11 @@
   <div class="box"><b>14.</b> 17 tiles are left. You draw a flower and replace it with a normal tile. Can the
   next player draw?<br><span class="muted">Answer: no. Two tiles were used, so 15 are left.</span></div>
 
+  <div class="box"><b>15.</b> Bala can chow a tile and Siti can pong it. Bala is asked first. Who gets it?<br>
+  <span class="muted">Answer: Siti, if she says pong. The referee waits for both answers, and pong beats chow.</span></div>
+
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-23), ADRs 0004–0020, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-24), ADRs 0004–0022, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

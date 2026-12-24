@@ -8,7 +8,7 @@ Each phase has an exit criterion. Don't start the next phase until it's met.
 | 1 | Rules engine + PettingZoo AEC env with action masks | Differential test vs. old engine on 10k seeded games: every disagreement explained by the rules PDF (ADR 0019); property tests pass; throughput ≥ 100k hands/hr on 12 threads | 3–4 wk |
 | 2 | Baselines + duplicate-play evaluation harness | Greedy beats random with a 95% CI that excludes zero | 1 wk |
 | 3 | Behaviour cloning from the rule bot | BC agent within CI of the rule bot | 1–2 wk |
-| 4 | PPO self-play, league, oracle guiding | Beats the rule bot significantly; ablation table for ≥ 3 design choices | 4–8 wk |
+| 4 | PPO self-play, league, oracle guiding | Beats the rule bot significantly; ablation table for ≥ 3 design choices, including reward shaping on or off (ADR 0021) | 4–8 wk |
 | 5 | ONNX export, browser demo, write-up | Public demo link + blog post with learning curves and eval table | 2 wk |
 
 ## Lessons carried over from v1 (the old repo)

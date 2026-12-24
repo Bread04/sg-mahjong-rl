@@ -12,6 +12,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 6: Phase 1, the tiles and the wall](#part-6-phase-1-the-tiles-and-the-wall)
 - [Part 7: Phase 1, reading a hand](#part-7-phase-1-reading-a-hand)
 - [Part 8: Phase 1, scoring and reward design](#part-8-phase-1-scoring-and-reward-design)
+- [Part 9: Phase 1, the referee](#part-9-phase-1-the-referee)
 
 ---
 
@@ -881,7 +882,8 @@ Money teaches speed, hand value and defence together, because it is the real goa
 only arrives at the end of the hand. **Potential-based reward shaping** adds "warmer, colder" hints safely:
 +1 for getting closer and −1 for moving away, so going back and forth earns nothing.
 
-Our plan is to start with money and test hints only if learning is too slow (Phase 4).
+Our plan is to start with money only, then test training with and without hints in Phase 4
+([ADR 0021](../decisions/0021-money-is-the-reward.md)).
 
 ### 8.2 From points to money
 
@@ -938,4 +940,107 @@ All three pay $8, so you get $24. If you never took a discard, there is also 1 e
 <details><summary>3. Why not reward the AI with "win = 1"?</summary>
 
 It couldn't tell a cheap win from a big one, so it would always rush.
+</details>
+
+---
+
+## Part 9: Phase 1, the referee
+
+`src/sgmj/env/game.py` plays one hand, from the deal to a win or a draw. It is the referee: it doesn't play or
+give advice. The choices are in [ADR 0022](../decisions/0022-the-game-loop.md).
+
+### 9.1 Ask, answer, repeat
+
+```
+   deal ──► draw ──► win, kong or discard? ──► can anyone use the discard?
+             ▲                                    │ no             │ yes
+             └──────── next player ───────────────┘                ▼
+                                                   the claimer takes it, then discards
+                                                   (after a kong: draws a replacement first)
+```
+
+The game stops at every decision and waits. In RL words:
+
+| The AI needs | The referee gives |
+|---|---|
+| the legal actions | `legal_actions()`, which will become the action mask |
+| a way to act | `step(action)`; an illegal action is refused |
+| the reward | `payments`: every payment, and when it happened |
+
+### 9.2 Who gets the discard?
+
+Ali discards 5b:
+
+```
+   Bala (next player)  "chow or pass?"   chow
+   Siti                "pong or pass?"   pong   ← gets it
+   Mei                 can't use it, so isn't asked
+
+   win  >  pong or kong  >  chow (next player only)
+```
+
+Everyone answers before anyone gets the tile, and nobody sees the other answers. If two players can win, the
+nearest in turn order does, except that Thirteen Wonders goes first.
+
+### 9.3 Missed discards
+
+Siti is waiting for 1k or 4k.
+
+```
+   Ali discards 4k    Siti passes
+   Bala discards 4k   Siti may NOT win on it        mask: win = 0
+   Siti's own turn    the block is lifted
+   Mei discards 4k    Siti may win again            mask: win = 1
+```
+
+Throwing 4k away yourself blocks it in the same way. 1k is never blocked here, and drawing 4k yourself always
+counts.
+
+### 9.4 The code, mapped
+
+| Code | In plain words |
+|---|---|
+| `_turn_options` | what you may do on your own turn |
+| `_claims` | what you may do with someone else's discard |
+| `_offer` | ask everyone who can use the tile, in turn order |
+| `_settle` | everyone has answered: decide who gets it |
+| `_make_kong` | lay down the kong, get paid, draw a replacement |
+| `_receive` | add a drawn tile; set flowers and animals aside and replace them |
+
+The key lines of `_settle`, shortened:
+
+```python
+if wins:
+    winner = max(wins, key=lambda seat: "thirteen wonders" in wins[seat])
+for kinds in (("pong", "kong"), ("chow",)):
+```
+
+`wins` is in turn order. Thirteen Wonders counts as 1 and any other win as 0, and on a tie `max` keeps the
+first, which is the nearest player. The `for` line looks for a pong or kong before it looks for a chow.
+
+### 9.5 What the checks showed
+
+- 38 tests, most on **rigged walls**, where every tile is known in advance.
+- **Testing the tests:** we broke 18 rules in a rough draft, one at a time. 17 were caught, and one test was
+  strengthened to catch the last.
+- In random games, every tile and every dollar is accounted for.
+- About 124,000 hands an hour with random players, on one process.
+- **Not checked yet:** the full comparison with v1.
+- **Not built yet:** dangerous discards, where one player pays for everyone. Until then, don't train on this.
+
+### 9.6 Self-check
+
+<details><summary>1. Bala wants to chow and Siti wants to pong the same tile. Why wait for both answers?</summary>
+
+Bala is asked first, but a pong beats a chow. Giving Bala the tile straight away would rob Siti of it.
+</details>
+
+<details><summary>2. Siti passes on a winning 4k, and the next player discards another. Can she win on it?</summary>
+
+No. The mask shows 0 for "win" until her next turn has started.
+</details>
+
+<details><summary>3. Does the mask tell the AI that a discard is dangerous?</summary>
+
+No. The mask only says what is legal. Learning what is wise is the AI's job.
 </details>
