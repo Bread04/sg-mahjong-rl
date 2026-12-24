@@ -56,8 +56,8 @@
   .big-q { font-size: 13pt; margin: 4px 0; }
   .num { font-variant-numeric: tabular-nums; }
   table.compact { font-size: 8pt; }
-  table.compact td, table.compact th { padding: 1px 6px; }
-  .check .box { padding: 3px 12px; margin: 3px 0; font-size: 9pt; }
+  table.compact td, table.compact th { padding: 0 6px; line-height: 1.36; }
+  .check .box { padding: 2px 12px; margin: 2px 0; font-size: 8.7pt; line-height: 1.38; }
   .t { display: inline-block; border: 1px solid #999; border-radius: 4px; padding: 1px 5px; margin: 1px;
        background: #fff; font-weight: 600; font-size: 9pt; }
   .set { display: inline-block; border: 2px solid var(--s3); border-radius: 7px; padding: 2px 3px; margin: 2px; }
@@ -70,9 +70,9 @@
 
 <!-- ============================== COVER ============================== -->
 <section class="page cover">
-  <div class="kicker">merjong · study guide · Exercises 1–5 and Phase 1 so far</div>
+  <div class="kicker">merjong · study guide · Exercises 1–5 and Phases 1–3</div>
   <h1>Teaching a computer to play Mahjong</h1>
-  <p class="lead">What we built in the first five exercises and the start of the Mahjong engine, the reinforcement-learning ideas behind
+  <p class="lead">What we built in the first five exercises and the first three phases of the Mahjong AI, the ideas behind
   them, and what each one means for Mahjong. Written for someone who has never heard of
   reinforcement learning.</p>
 
@@ -101,7 +101,7 @@
     <li>Exercise 4: steady learning (PPO)</li>
     <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
-    <li>Phase 1: building the table (tiles, wall, hands, scoring and the referee)</li>
+    <li>Building the Mahjong AI. Phase 1: the table. Phase 2: a fair test. Phase 3: learning by copying</li>
     <li>Glossary</li>
     <li>Check yourself</li>
   </ol>
@@ -1296,6 +1296,41 @@
   <div class="mj"><b>It still can't defend.</b> A copy has its teacher's weaknesses. Self-play comes next.</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 3 (continued)</div>
+  <h2>What is a slip?</h2>
+  <p>A <b>slip</b> is one choice where the network plays something different from greedy.</p>
+  <table>
+    <tr><td style="width:26%"><b>Your hand</b></td><td><span class="set"><span class="t">1 bamboo</span><span class="t">2 bamboo</span><span class="t">3 bamboo</span></span> <span class="set pair"><span class="t">5 circles</span><span class="t">5 circles</span></span> <span class="t">East</span></td></tr>
+    <tr><td><b>Greedy throws</b></td><td><span class="t">East</span> and keeps the 1-2-3 together</td></tr>
+    <tr><td><b>The network throws</b></td><td><span class="t">2 bamboo</span> and breaks the set: <b class="no">a slip</b></td></tr>
+  </table>
+  <h3>Why one slip matters</h3>
+  <p>Every later choice starts from the hand the slip left behind.</p>
+  <svg viewBox="0 0 640 130" width="100%" role="img" aria-label="Greedy makes seven good choices in a row. The network slips on the third and plays the rest from a worse hand.">
+    <g font-size="13" font-weight="600"><text x="0" y="35">Greedy</text><text x="0" y="75">Network</text></g>
+    <path d="M90 30H450M90 70H210L270 105H450" fill="none" stroke="#d9d9d9" stroke-width="3"/>
+    <g fill="#0aac23"><circle cx="90" cy="30" r="11"/><circle cx="150" cy="30" r="11"/><circle cx="210" cy="30" r="11"/><circle cx="270" cy="30" r="11"/><circle cx="330" cy="30" r="11"/><circle cx="390" cy="30" r="11"/><circle cx="450" cy="30" r="11"/><circle cx="90" cy="70" r="11"/><circle cx="150" cy="70" r="11"/></g>
+    <circle cx="210" cy="70" r="11" fill="#dc3c3d"/>
+    <g fill="#999"><circle cx="270" cy="105" r="11"/><circle cx="330" cy="105" r="11"/><circle cx="390" cy="105" r="11"/><circle cx="450" cy="105" r="11"/></g>
+    <g fill="#fff" font-size="13" font-weight="700" text-anchor="middle"><text x="90" y="35">✓</text><text x="150" y="35">✓</text><text x="210" y="35">✓</text><text x="270" y="35">✓</text><text x="330" y="35">✓</text><text x="390" y="35">✓</text><text x="450" y="35">✓</text><text x="90" y="75">✓</text><text x="150" y="75">✓</text><text x="210" y="75">✗</text><text x="270" y="110">?</text><text x="330" y="110">?</text><text x="390" y="110">?</text><text x="450" y="110">?</text></g>
+    <g font-size="12" fill="#666"><text x="472" y="35">finishes its hand</text><text x="472" y="110">playing a worse hand</text><text x="228" y="66">the slip</text></g>
+  </svg>
+  <p>Not every slip is costly. Throwing West instead of North may change nothing, while breaking a finished set hurts a lot.</p>
+  <h3>Why small slips add up</h3>
+  <p>A player makes about 14 real choices a hand. Out of 10 hands, <b class="ok">✓</b> means no slips and <b class="no">✗</b> means at least one:</p>
+  <table style="font-size:11pt">
+    <tr><td style="width:42%">Matches greedy 93% (demo)</td><td><span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="no">✗</span> <span class="no">✗</span> <span class="no">✗</span> <span class="no">✗</span> <span class="no">✗</span> <span class="no">✗</span> </td></tr>
+    <tr><td>Matches greedy 97.7% (small)</td><td><span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="no">✗</span> <span class="no">✗</span> <span class="no">✗</span> </td></tr>
+    <tr><td>Matches greedy 99.8% (deep)</td><td><span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> <span class="ok">✓</span> </td></tr>
+  </table>
+  <p class="muted">Rough numbers: they treat every choice as equally hard.</p>
+  <div class="key"><b>Think of 14 stepping stones across a river.</b> If each step is 93% safe, any one step feels fine, but you
+  get across dry only about 1 time in 3.</div>
+  <div class="mj"><b>More copying can't teach defence.</b> Greedy never shows it. Losing $8 on a dangerous tile can, and that is
+  how Phase 4 learns.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -1318,31 +1353,37 @@
     <tr><td><b>Differential testing</b></td><td>Running two programs on the same input and looking into every difference.</td></tr>
     <tr><td><b>Discount (γ)</b></td><td>How much the future counts. Each step back, credit × γ.</td></tr>
     <tr><td><b>Done flag</b></td><td>The final whistle: credit doesn't cross into the next hand.</td></tr>
+    <tr><td><b>Distribution shift</b></td><td>Real use looks different from practice: you only watched good hands, then get dealt a mess.</td></tr>
     <tr><td><b>DQN</b></td><td>Deep Q-Network: learn a price for every move, play the highest (Ex 3).</td></tr>
     <tr><td><b>Double DQN</b></td><td>One brain picks, the other prices: removes over-optimism.</td></tr>
+    <tr><td><b>Duplicate play</b></td><td>Playing the same deal once from every seat, so better tiles help nobody.</td></tr>
     <tr><td><b>Environment</b></td><td>The game: table, wall, rules, other players.</td></tr>
     <tr><td><b>Episode</b></td><td>One full game (one hand).</td></tr>
     <tr><td><b>ε-greedy</b></td><td>With small chance ε, try a random move; otherwise play the best-priced one.</td></tr>
     <tr><td><b>Exploration</b></td><td>Trying moves that aren't your favourite, to learn whether they're better.</td></tr>
     <tr><td><b>GAE (λ)</b></td><td>Adds up surprises, shrinking later ones; λ dials between "trust the guess" and "trust what happened".</td></tr>
     <tr><td><b>Gradient / knob push</b></td><td>For each knob, which way to turn it to do better.</td></tr>
+    <tr><td><b>Held-out hands</b></td><td>Hands kept back from practice, to test on: an exam with questions you haven't seen.</td></tr>
     <tr><td><b>League</b></td><td>A group of varied opponents to practise against, so no single style is overlearned.</td></tr>
     <tr><td><b>Learning rate</b></td><td>How big each knob turn is. Too big: overreact to one hand. Too small: never change.</td></tr>
     <tr><td><b>Neural network</b></td><td>A machine with thousands of adjustable knobs that turns numbers in into numbers out.</td></tr>
     <tr><td><b>Normalise</b></td><td>Rescale to average 0, spread 1: every batch graded on the same scale.</td></tr>
     <tr><td><b>Overfitting to an opponent</b></td><td>Getting good at beating one style and worse against others (Ex 5).</td></tr>
+    <tr><td><b>Overfitting (memorising)</b></td><td>Doing well on practice hands but not on new ones.</td></tr>
     <tr><td><b>Policy</b></td><td>The agent's habits: odds for each move in each situation.</td></tr>
     <tr><td><b>PPO</b></td><td>Learns habits with a coach and a clip (Ex 4). Our choice for Mahjong.</td></tr>
     <tr><td><b>Property test</b></td><td>Checks a rule on many random cases: "no tile is ever lost".</td></tr>
     <tr><td><b>Q-value</b></td><td>The price of a move: points expected if I make it and play well afterwards.</td></tr>
     <tr><td><b>REINFORCE</b></td><td>Make moves likelier when things went better than usual (Ex 2).</td></tr>
     <tr><td><b>Replay buffer</b></td><td>A notebook of old moves, studied at random.</td></tr>
+    <tr><td><b>ResNet</b></td><td>A deep network whose layers add to what they are given, instead of replacing it.</td></tr>
     <tr><td><b>Return</b></td><td>All the (discounted) points that came after a move.</td></tr>
     <tr><td><b>Reward</b></td><td>Points the game gives after an action.</td></tr>
     <tr><td><b>Reward design</b></td><td>Choosing what to score, because the agent chases exactly that.</td></tr>
     <tr><td><b>Seed</b></td><td>Fixes the luck of a run, like the order of the wall shuffle.</td></tr>
     <tr><td><b>Self-play</b></td><td>The opponent is a copy of the agent, so it improves as the agent does.</td></tr>
     <tr><td><b>Shanten</b></td><td>How far a hand is from winning: −1 is a win, 0 is ready.</td></tr>
+    <tr><td><b>Slip</b></td><td>One choice that differs from the teacher's.</td></tr>
     <tr><td><b>State</b></td><td>Everything, hidden tiles too. An <b>observation</b> is only what one player can see.</td></tr>
     <tr><td><b>Surprise (TD error, δ)</b></td><td>What one move gave, minus what was expected.</td></tr>
     <tr><td><b>Target network</b></td><td>A frozen copy that writes the answer key, so it doesn't move with every lesson.</td></tr>
@@ -1418,7 +1459,10 @@
   <div class="box"><b>16.</b> Our game wrongly lets you chow from the player opposite. Does PettingZoo's checker notice?<br>
   <span class="muted">Answer: no. It checks the format, not the rules. Our own tests have to catch that.</span></div>
 
-  <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
+  <div class="box"><b>17.</b> A network copies 97% of greedy's moves but loses $1 a hand. Another copies 94% and breaks even. Which is better?<br>
+  <span class="muted">Answer: the second. Money is the real test. A few slips at costly moments can lose a lot.</span></div>
+
+  <p class="muted" style="margin-top:6px">Sources: <code>docs/journal.md</code> (2026-12-21 to
   2026-12-24), ADRs 0004–0027, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>

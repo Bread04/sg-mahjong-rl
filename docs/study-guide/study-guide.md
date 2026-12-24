@@ -213,6 +213,13 @@ habit can change per study session. See Part 3.
 | **Ablation** | Remove one part, to see what it was for | Play without the clip, see what breaks |
 | **Reproducible** | Same seed, same result | Re-run a strange result exactly, to investigate it |
 | **Confidence interval** | A range that probably holds the true answer | "Wins 55% ± 3%", not "won 4 of 7 tonight" |
+| **Duplicate play (Phase 2)** | Play the same deal once from every seat, so better tiles help nobody | Everyone gets a turn with the lucky hand |
+| **Behaviour cloning (Phase 3)** | Learn by copying another player's moves | Watching your aunt play and doing what she does |
+| **Slip** | One choice that differs from the teacher's | Throwing the 2 out of a finished 1-2-3 |
+| **Distribution shift** | Real use looks different from practice | You only ever watched good hands, then get dealt a mess |
+| **Held-out hands** | Hands kept back from practice, to test on | An exam with questions you haven't seen |
+| **Overfitting (memorising)** | Doing well on practice hands but not on new ones | Remembering last week's hands instead of learning to play |
+| **ResNet (Phase 3)** | A deep network whose layers add to what they are given, instead of replacing it | Adding notes beside your hand without covering the tiles |
 
 ### 2.6 The dashboard: reading a training run
 
@@ -1454,7 +1461,9 @@ Not clearly. It may just be giving up on hands. Money per hand, with its range, 
 
 ## Part 15: Phase 3, learning by copying
 
-The choices and results are in [ADR 0027](../decisions/0027-behaviour-cloning.md).
+The choices and results are in [ADR 0027](../decisions/0027-behaviour-cloning.md). To watch the small network learn, and
+look inside the deep one, open [How the network learns](https://claude.ai/artifact/Ts2quPD9NxtH1hkghQRsxR) (private to
+the owner).
 
 ### 15.1 The loop
 
@@ -1468,6 +1477,27 @@ This is **behaviour cloning**. Greedy played 30,000 hands, which gave 1.7 millio
 
 ### 15.2 Slips add up
 
+A **slip** is one choice where the network plays something different from greedy:
+
+```
+   Your hand:       1 2 3 bamboo    5 5 circles    East
+
+   Greedy throws:   East            keeps 1-2-3 together
+   Network throws:  2 bamboo        breaks the set   ← a slip
+```
+
+Every later choice starts from the hand the slip left behind:
+
+```
+   Greedy:   ✓ ─ ✓ ─ ✓ ─ ✓ ─ ✓ ─ ✓ ─ ✓    finishes its hand
+
+   Network:  ✓ ─ ✓ ─ ✗
+                      \
+                       ? ─ ? ─ ? ─ ?       now playing a worse hand
+```
+
+Not every slip is costly. Throwing West instead of North may change nothing, while breaking a finished set hurts a lot.
+
 A player makes about 14 real choices a hand, so the rough chance of a hand with no slip is:
 
 | Matches greedy | A whole hand with no slip |
@@ -1475,6 +1505,17 @@ A player makes about 14 real choices a hand, so the rough chance of a hand with 
 | 93% (the demo) | about 1 in 3 |
 | 97.67% (small) | about 7 in 10 |
 | 99.78% (ResNet) | about 97 in 100 |
+
+Out of 10 hands, where ✓ means no slips and ✗ means at least one:
+
+```
+   93%     (demo)     ✓ ✓ ✓ ✓ ✗ ✗ ✗ ✗ ✗ ✗
+   97.67%  (small)    ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✗ ✗ ✗
+   99.78%  (ResNet)   ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+```
+
+It's like crossing a river on 14 stepping stones. If each step is 93% safe, any one step feels fine, but you get across
+dry only about 1 time in 3. (Rough numbers: they treat every choice as equally hard.)
 
 ### 15.3 Showing it how to recover
 
