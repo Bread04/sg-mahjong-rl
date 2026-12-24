@@ -297,6 +297,7 @@ def test_robbing_a_kong_cancels_its_payment() -> None:
     answer(game, {3: WIN})
     assert game.winner == 3
     assert game.receipt == {"round wind": 1, "robbing the kong": 1}
+    assert game.hands[2][tile("7c")] == 0  # the tile moved to the winner
     assert game.money == [-2, -2, -4, 8]  # seat 2 pays double, as if it had discarded the tile
 
 
@@ -307,6 +308,22 @@ def test_only_thirteen_wonders_can_rob_a_concealed_kong() -> None:
     assert options(game) == {2: [WIN, PASS]}
     answer(game, {2: WIN})
     assert game.money == [-32, -32, 96, -32]
+
+
+def test_two_kongs_in_a_row_then_a_win_is_a_limit_hand() -> None:
+    game = started({0: "5555c 777c 123b 23k 5b"}, draws="5b", back="7c 4k")
+    game.step(do("kong", "5c"))
+    game.step(do("kong", "7c"))
+    game.step(WIN)
+    assert game.receipt == {"kong on kong": 5}
+
+
+def test_kongs_by_two_different_players_are_not_in_a_row() -> None:
+    game = started({0: "5555c", 1: "777c 123b EEE 23k 55b"}, draws="9b", back="7c 4k")
+    game.step(do("kong", "5c"))
+    discard(game, "7c", {1: do("kong", "7c")})
+    game.step(WIN)
+    assert game.receipt == {"round wind": 1, "replacement tile": 1}
 
 
 # --- Flowers and animals ---
@@ -368,6 +385,27 @@ def test_winning_on_the_dealers_first_discard_is_an_opening_win() -> None:
     assert game.receipt == {"opening win": 5}
 
 
+def test_winning_on_your_first_draw_is_an_opening_win() -> None:
+    game = rig({0: "N", 1: READY_EAST}, draws="4k")
+    discard(game, "N")
+    game.step(WIN)
+    assert game.receipt == {"opening win": 5}
+
+
+def test_winning_on_a_discard_before_your_first_draw_is_an_opening_win() -> None:
+    game = rig({0: "N", 3: READY_EAST}, draws="4k")
+    discard(game, "N")
+    discard(game, "4k", {3: WIN})
+    assert game.receipt == {"opening win": 5}
+
+
+def test_a_claimed_set_ends_the_chance_of_an_opening_win() -> None:
+    game = rig({0: "N", 1: "NN 4k", 3: READY_EAST})
+    discard(game, "N", {1: do("pong", "N")})
+    discard(game, "4k", {3: WIN})
+    assert game.receipt == {"round wind": 1}
+
+
 def test_winning_with_the_last_playable_tile() -> None:
     game = started({0: READY_EAST}, last="4k")
     while not game.wall.is_exhausted:
@@ -406,15 +444,15 @@ def test_random_games_end_with_every_tile_and_dollar_accounted_for(seed: int, de
     turns = [p.turn for p in game.payments]
     assert turns == sorted(turns)
 
-    if game.winner is None:  # after a win, the winning tile belongs to two players' stories
-        seen = Counter(game.wall.tiles[game.wall.front : game.wall.back])
-        for seat in range(4):
-            seen.update(counts_to_tiles(game.hands[seat]))
-            seen.update(game.bonus[seat] + game.discards[seat])
-            for meld in game.melds[seat]:
-                steps = {"chow": (0, 1, 2), "pong": (0, 0, 0), "kong": (0, 0, 0, 0)}[meld.kind]
-                seen.update(meld.tile + step for step in steps)
-        assert seen == Counter(ALL_TILES)
+    # The winner ends up holding the winning tile, so this is true after a win too.
+    seen = Counter(game.wall.tiles[game.wall.front : game.wall.back])
+    for seat in range(4):
+        seen.update(counts_to_tiles(game.hands[seat]))
+        seen.update(game.bonus[seat] + game.discards[seat])
+        for meld in game.melds[seat]:
+            steps = {"chow": (0, 1, 2), "pong": (0, 0, 0), "kong": (0, 0, 0, 0)}[meld.kind]
+            seen.update(meld.tile + step for step in steps)
+    assert seen == Counter(ALL_TILES)
 
     replay = Game(Wall.from_seed(seed), dealer=dealer)
     for action in history:
