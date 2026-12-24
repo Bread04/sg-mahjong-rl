@@ -1,4 +1,4 @@
-"""The network: a ResNet that slides over the 34 tiles (ADR 0027)."""
+"""The networks: ResNets that slide over the 34 tiles (ADRs 0027, 0028)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from torch import Tensor, nn
 from sgmj.env.obs import NUM_ROWS
 from sgmj.env.pz_env import CHOW, NUM_ACTIONS
 from sgmj.env.tiles import NUM_TILE_TYPES
+from sgmj.env.wall import NUM_SEATS
 
 
 class Block(nn.Module):
@@ -53,3 +54,25 @@ class PolicyNet(nn.Module):
         x = self.last(self.blocks(self.first(grid) + self.tile_label))
         scores = torch.cat([self.per_tile(x).flatten(1), self.whole_table(x)], dim=1)
         return scores.float().masked_fill(~mask, -torch.inf)
+
+
+class CoachNet(nn.Module):
+    """Forecasts the money still to come. It may see all four hands, so it never plays."""
+
+    def __init__(self, channels: int, blocks: int) -> None:
+        super().__init__()
+        self.first = nn.Conv1d(NUM_ROWS + NUM_SEATS - 1, channels, 3, padding=1)
+        self.tile_label = nn.Parameter(torch.randn(channels, NUM_TILE_TYPES) * 0.02)
+        self.rest = nn.Sequential(
+            *(Block(channels) for _ in range(blocks)),
+            nn.GroupNorm(8, channels),
+            nn.ReLU(),
+            nn.Conv1d(channels, 8, 1),
+            nn.Flatten(),
+            nn.Linear(8 * NUM_TILE_TYPES, 128),
+            nn.ReLU(),
+            nn.Linear(128, 1),
+        )
+
+    def forward(self, view: Tensor) -> Tensor:
+        return self.rest(self.first(view) + self.tile_label).squeeze(1)
