@@ -40,3 +40,12 @@ The rules PDF is the authority (ADR 0019), but it leaves some cases open.
 - A win beats a pong or kong, which beats a chow. Only the next player may chow.
 - Everyone who can claim a discard is asked before it is settled, and nobody sees the others' answers.
 - One hand only. Rotating the dealer and playing full sessions come later.
+
+## Readings of the PDF
+
+- **Kongs on your own turn** need a tile you just drew, so not straight after a chow or pong.
+- **Opening wins** end for everyone once a set is claimed, and for each player once they have discarded.
+- **Kong on kong:** a flower drawn between the two kongs breaks the chain.
+- **Last tile:** the point is only for drawing it yourself. The PDF doesn't say what happens when it is
+  discarded; v1 gives the point then too. To confirm with the owner.
+- **Robbing the eighth flower** pays the win only, with no instant payment for completing the group.
