@@ -441,3 +441,21 @@ Any AI trained on that game loop learned a different game.
 - Reading move number 70 (a chow): skipped, my choice.
 
 **Next:** Phase 2: a random player, a greedy player, and a fair way to compare them.
+
+## 2026-12-24: Better or just lucky?
+**Question / hypothesis:** How do we know one player is really better than another?
+**What I did:** Finished Phase 1 and tagged it `v0.1.0`. Approved ADR 0026, branch `phase-2-evaluation`: a random player, a greedy player, and duplicate play. Tests first. Claude wrote the code.
+**Result:** Greedy beats three random players by $7.88 a hand (95% CI 7.43 to 8.33) over 1,000 deals, a number fixed before the run. 341 tests pass. Claude planted 19 bugs, one at a time: the tests missed 1, so a test was added.
+
+**Summary (Claude's summary for me to edit):**
+- Greedy isn't AI. It follows rules and never learns.
+- Each deal is played four times, so every seat gets the same tiles. In a trial that narrowed the range by only about 4%, less than expected.
+- Two identical players score exactly $0, which shows the test doesn't favour a seat.
+- With four greedy players, about three hands in four end with somebody throwing the winning tile. Greedy never defends.
+- Profiling: about 90% of the time goes to counting how far a hand is from winning.
+
+**My answer before starting:** is $30 over 10 hands enough? "no because 10 hands could just be luck".
+
+**My explain-back:** to do before merging.
+
+**Next:** Phase 3: teach a network by copying.

@@ -2,7 +2,7 @@
 
 Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
 [`index.html`](index.html). From Exercise 4 on, the guide lives here (ADR 0010). A printable PDF for
-beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
+beginners covers Exercises 1–5 and Phases 1–2 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
 
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
@@ -16,6 +16,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 10: Phase 1, dangerous discards](#part-10-phase-1-dangerous-discards)
 - [Part 11: Phase 1, checking against v1](#part-11-phase-1-checking-against-v1)
 - [Part 12: Phase 1, what the AI sees](#part-12-phase-1-what-the-ai-sees)
+- [Part 13: Phase 2, better or just lucky?](#part-13-phase-2-better-or-just-lucky)
 
 ---
 
@@ -1308,4 +1309,88 @@ No. At a real table you wouldn't know. An AI that trained with that hint would r
 <details><summary>3. Why does the loser get a reward when they didn't move?</summary>
 
 Otherwise they never learn that they lost.
+</details>
+
+---
+
+## Part 13: Phase 2, better or just lucky?
+
+`baselines.py` has two players that never learn, and `duplicate.py` compares players fairly. The choices are in
+[ADR 0026](../decisions/0026-measuring-players.md).
+
+### 13.1 The two players
+
+| Player | How it decides |
+|---|---|
+| Random | any legal move |
+| Greedy | win if it can; throw the tile that leaves it closest to winning; claim a tile only if that helps and the hand can still score |
+
+Neither one is AI. Greedy is a list of rules, so it never changes, which makes it a good mark to measure against.
+
+### 13.2 Same tiles, every seat
+
+```
+   one deal      hand 1:  [G] r  r  r
+   (one wall)    hand 2:   r [G] r  r      G = greedy, r = random
+                 hand 3:   r  r [G] r
+                 hand 4:   r  r  r [G]
+                           └── average = one number for this deal
+```
+
+The four hands share their tiles, so they are not four separate pieces of evidence. Each deal counts once.
+
+### 13.3 The range
+
+```
+   margin = 1.96 × (how much deals differ) ÷ √(number of deals)
+```
+
+Because of the square root, halving the range takes **four times** as many deals. We fixed 1,000 deals before
+running. Playing until the answer looks good lets luck choose when to stop.
+
+### 13.4 Results
+
+| One player against three others | Deals | Money per hand | 95% range | Wins | Throws the winning tile |
+|---|---|---|---|---|---|
+| Greedy against random | 1,000 | **+$7.88** | 7.43 to 8.33 | 66.2% | 0.1% |
+| Random against greedy | 200 | −$3.56 | −4.12 to −2.99 | 0.1% | 26.1% |
+| Greedy against greedy | 40 | $0.00 | exactly 0 | 25.0% | 20.0% |
+
+The last row is a check: identical players must score exactly $0.
+
+When four greedy players meet, about three hands in four end with somebody throwing the winning tile (303 of 400).
+Greedy never defends. That is what a trained AI can do better.
+
+### 13.5 Profiling: where does the time go?
+
+A profiler times every function. About 90% of the time goes to `shanten`, because greedy tries every discard. The
+full test takes about 25 seconds, so we left it alone. Measure first, and only speed up what matters.
+
+### 13.6 The code, mapped
+
+| Code | What it does |
+|---|---|
+| `random_player`, `greedy_player` (`baselines.py`) | make a player from a seed |
+| `play_deal` (`duplicate.py`) | one deal, four hands |
+| `scorecard` | the average and its range |
+| `Game.thrower` | who gave the winning tile away |
+
+Run it: `uv run python -m sgmj.eval.duplicate --challenger greedy --opponent random`
+
+### 13.7 Self-check
+
+<details><summary>1. A new AI scores +$1 a hand, with a range of −$0.50 to $2.50. Is it better?</summary>
+
+We can't tell. Zero is inside the range, so it could be luck. Decide on a bigger number of deals and run again.
+</details>
+
+<details><summary>2. We play 1,000 deals, four hands each. Why not say we have 4,000 pieces of evidence?</summary>
+
+The four hands use the same tiles, so they are related. Counting them separately can give the wrong range.
+</details>
+
+<details><summary>3. Why must greedy against three greedy players score exactly $0?</summary>
+
+Everyone plays the same way, so all four hands are the same hand. Added over the four seats, one player's win is
+the others' loss. Any other answer means the test favours a seat.
 </details>
