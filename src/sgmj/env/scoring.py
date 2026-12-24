@@ -1,4 +1,4 @@
-"""Points (tai) for a winning hand, and who pays whom (rules and choices: ADR 0019, ADR 0020)."""
+"""Points (tai) for a winning hand, and who pays whom (choices: ADR 0019, ADR 0020, ADR 0023)."""
 
 from __future__ import annotations
 
@@ -12,11 +12,14 @@ from sgmj.env.wall import NUM_SEATS
 
 MIN_POINTS = 1  # a hand worth less than this may not win
 LIMIT = 5
+CLEARLY_BIG = 4  # certain points on the table that make any discard to that player dangerous
 
 EAST = 27
 WINDS = frozenset(range(27, 31))
 DRAGONS = frozenset(range(31, 34))
 GREEN = frozenset({1, 2, 3, 5, 7, 32})  # 2, 3, 4, 6, 8 bamboo and the green dragon
+TERMINALS = frozenset(t for t in WONDERS if is_suited(t))
+SUIT_TILES = tuple(frozenset(range(start, start + 9)) for start in (0, 9, 18))
 NINE_GATES = (3, 1, 1, 1, 1, 1, 1, 1, 3)
 
 # Bonus sets. Flowers come in seat pairs: 34, 35 are East's, one of each colour.
@@ -190,15 +193,43 @@ def _bonus_points(win: Win) -> Receipt:
     }
 
 
+def shows_big_hand(win: Win) -> bool:
+    """Could everyone see that this winner's hand was big, before the winning tile? (ADR 0023)"""
+    sets = {m.tile for m in win.melds if m.kind != "chow"}
+    if sets >= DRAGONS or sets >= WINDS or sum(m.kind == "kong" for m in win.melds) == 4:
+        return True  # a limit hand is already on the table
+    certain = len(sets & DRAGONS) + (win.seat_wind in sets) + (win.round_wind in sets)
+    if certain + sum(_bonus_points(win).values()) >= CLEARLY_BIG:
+        return True
+    for group in (DRAGONS, WINDS):
+        if len(sets & group) == len(group) - 1 and win.winning_tile in group - sets:
+            return True
+    whole_hand = {t for t, count in enumerate(win.hand) if count}
+    whole_hand |= {m.tile + step for m in win.melds for step in _steps(m)}
+    families = (*SUIT_TILES, WINDS | DRAGONS, GREEN, TERMINALS)
+    return len(win.melds) >= 3 and any(whole_hand <= family for family in families)
+
+
+def _steps(meld: Meld) -> range:
+    return range(3) if meld.kind == "chow" else range(1)
+
+
 def collect_from_all(seat: int, amount: int) -> list[int]:
     """Money change by seat when every other player pays `amount`."""
     return [amount * (NUM_SEATS - 1) if s == seat else -amount for s in range(NUM_SEATS)]
 
 
 def win_payments(
-    points: int, winner: int, discarder: int | None, wonders: bool = False
+    points: int,
+    winner: int,
+    discarder: int | None,
+    wonders: bool = False,
+    pays_for_all: bool = False,
 ) -> list[int]:
-    """Money change by seat. `discarder` is None for a self-drawn win."""
+    """Money change by seat. `discarder` is None for a self-drawn win.
+
+    `pays_for_all` makes the discarder pay the other two losers' share as well.
+    """
     if not MIN_POINTS <= points <= LIMIT:
         raise ValueError(f"a win is worth {MIN_POINTS} to {LIMIT} points, not {points}")
     if winner == discarder:
@@ -206,10 +237,17 @@ def win_payments(
     normal: int = 2 ** (points - 1)
     if discarder is None or wonders:
         return collect_from_all(winner, 2 * normal)
+    if pays_for_all:
+        return pay_alone(winner, discarder, 4 * normal)
     money = collect_from_all(winner, normal)
     money[discarder] -= normal
     money[winner] += normal
     return money
+
+
+def pay_alone(winner: int, payer: int, amount: int) -> list[int]:
+    """Money change by seat when one player pays the whole bill."""
+    return [amount if s == winner else -amount if s == payer else 0 for s in range(NUM_SEATS)]
 
 
 def bonus_payment(

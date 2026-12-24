@@ -1,4 +1,4 @@
-"""One hand of Mahjong, from the deal to a win or a draw (rules and choices: ADR 0019, ADR 0022).
+"""One hand of Mahjong, from the deal to a win or a draw (choices: ADR 0019, ADR 0022, ADR 0023).
 
 The game stops at every decision. `current` is who must decide, `legal_actions()` is what they may
 do, and `step(action)` plays it.
@@ -22,12 +22,18 @@ from sgmj.env.scoring import (
     Win,
     bonus_payment,
     collect_from_all,
+    pay_alone,
     score,
+    shows_big_hand,
     total_points,
     win_payments,
 )
 from sgmj.env.tiles import COPIES_PER_TILE, FLOWERS, is_bonus, is_suited, suit_of, tiles_to_counts
-from sgmj.env.wall import NUM_SEATS, Wall, deal, replace_bonus
+from sgmj.env.wall import NUM_SEATS, RESERVED_TILES, Wall, deal, replace_bonus
+
+# With fewer playable tiles left than this, a fresh discard makes its thrower pay for everyone
+FRESH_WIN_LIMIT = 5
+FRESH_KONG_LIMIT = 7
 
 
 @dataclass(frozen=True)
@@ -61,6 +67,7 @@ class Game:
 
         self._seat = dealer  # whose turn it is
         self._drawn: int | None = None  # None after a chow or pong: then you can only discard
+        self._has_discarded: set[int] = set()
         self._last_tile: int | None = None  # the last playable tile, once drawn from the front
         self._replacement: Literal["flower", "kong", "kong on kong"] | None = None
         # Tiles each player discarded or passed on since their last turn: no win or pong with those
@@ -114,12 +121,13 @@ class Game:
         if action.kind == "win":
             receipt = self._winning_receipt(seat)
             assert receipt is not None
-            self._finish(seat, receipt, None)
+            self._finish(seat, receipt, win_payments(total_points(receipt), seat, None))
             return
         assert action.tile is not None
         if action.kind == "discard":
             self.hands[seat][action.tile] -= 1
             self.discards[seat].append(action.tile)
+            self._has_discarded.add(seat)
             self._blocked[seat].add(action.tile)
             self._replacement = None
             self._offer(action.tile)
@@ -168,6 +176,15 @@ class Game:
 
     def _winning_receipt(self, seat: int, claimed: int | None = None) -> Receipt | None:
         """The points if `seat` wins now, with its own draw or a claimed tile. None if it can't."""
+        win = self._winning_hand(seat, claimed)
+        if win is None:
+            return None
+        receipt = score(win)
+        if claimed is not None and self._kong is not None and self._kong.concealed:
+            return receipt if "thirteen wonders" in receipt else None
+        return receipt if total_points(receipt) >= MIN_POINTS else None
+
+    def _winning_hand(self, seat: int, claimed: int | None) -> Win | None:
         hand, winning_tile = self.hands[seat], self._drawn
         if claimed is not None:
             hand, winning_tile = hand.copy(), claimed
@@ -175,25 +192,33 @@ class Game:
         if winning_tile is None or not is_winning(hand, len(self.melds[seat])):
             return None
         self_drawn = claimed is None
-        nothing_claimed = all(m.concealed for melds in self.melds for m in melds)
-        receipt = score(
-            Win(
-                hand,
-                winning_tile,
-                self.seat_wind(seat),
-                self.round_wind,
-                self_drawn,
-                melds=tuple(self.melds[seat]),
-                bonus=tuple(self.bonus[seat]),
-                replacement=self._replacement if self_drawn else None,
-                last_tile=winning_tile == self._last_tile,
-                robbed_kong=claimed is not None and self._kong is not None,
-                opening=nothing_claimed and not self.discards[seat],
-            )
+        # Claimed sets rule out an opening win: anyone's for a discard, only your own for a draw.
+        claimed_sets = [self.melds[seat]] if self_drawn else self.melds
+        nothing_claimed = all(m.concealed for melds in claimed_sets for m in melds)
+        return Win(
+            hand,
+            winning_tile,
+            self.seat_wind(seat),
+            self.round_wind,
+            self_drawn,
+            melds=tuple(self.melds[seat]),
+            bonus=tuple(self.bonus[seat]),
+            replacement=self._replacement if self_drawn else None,
+            last_tile=winning_tile == self._last_tile,
+            robbed_kong=claimed is not None and self._kong is not None,
+            opening=nothing_claimed and seat not in self._has_discarded,
         )
-        if claimed is not None and self._kong is not None and self._kong.concealed:
-            return receipt if "thirteen wonders" in receipt else None
-        return receipt if total_points(receipt) >= MIN_POINTS else None
+
+    def _is_fresh(self, limit: int) -> bool:
+        """Is the discard on offer fresh, with fewer than `limit` playable tiles left?
+
+        Tiles in a pong count as discarded, tiles in a chow don't.
+        """
+        tile = self._offered
+        times_discarded = sum(pile.count(tile) for pile in self.discards)  # including this time
+        in_a_set = any(m.tile == tile and m.kind != "chow" for melds in self.melds for m in melds)
+        tiles_left = self.wall.remaining - RESERVED_TILES
+        return times_discarded == 1 and not in_a_set and tiles_left < limit
 
     # --- What happens next ---
 
@@ -216,12 +241,21 @@ class Game:
         if wins:
             # Answers are in turn order, and `max` keeps the first of equals.
             winner = max(wins, key=lambda seat: "thirteen wonders" in wins[seat])
+            win = self._winning_hand(winner, tile)
+            assert win is not None
+            money = win_payments(
+                total_points(wins[winner]),
+                winner,
+                giver,
+                wonders="thirteen wonders" in wins[winner],
+                pays_for_all=shows_big_hand(win) or self._is_fresh(FRESH_WIN_LIMIT),
+            )
             if kong is None:
                 self.discards[giver].pop()
             else:
                 self.hands[giver][tile] -= 1
             self.hands[winner][tile] += 1
-            self._finish(winner, wins[winner], giver)
+            self._finish(winner, wins[winner], money)
             return
 
         for seat in self._answers:
@@ -233,8 +267,9 @@ class Game:
         for kinds in (("pong", "kong"), ("chow",)):
             for seat, answer in self._answers.items():
                 if answer.kind in kinds:
+                    pays_alone = giver if self._is_fresh(FRESH_KONG_LIMIT) else None
                     self.discards[giver].pop()
-                    self._take_discard(seat, answer)
+                    self._take_discard(seat, answer, pays_alone)
                     return
         if self.wall.is_exhausted:
             self.done = True
@@ -250,11 +285,11 @@ class Game:
         self._seat = seat
         self._blocked[seat].clear()
 
-    def _take_discard(self, seat: int, claim: Action) -> None:
+    def _take_discard(self, seat: int, claim: Action, kong_payer: int | None) -> None:
         assert claim.tile is not None
         self._start_turn(seat)
         if claim.kind == "kong":
-            self._make_kong(seat, Meld("kong", claim.tile))
+            self._make_kong(seat, Meld("kong", claim.tile), kong_payer)
             return
         meld = Meld("chow" if claim.kind == "chow" else "pong", claim.tile)
         self.hands[seat][self._offered] += 1
@@ -263,11 +298,15 @@ class Game:
         self.melds[seat].append(meld)
         self._drawn = None
 
-    def _make_kong(self, seat: int, kong: Meld) -> None:
+    def _make_kong(self, seat: int, kong: Meld, payer: int | None = None) -> None:
+        """`payer` is set when one player pays the whole kong payment."""
         self.hands[seat][kong.tile] = 0
         self.melds[seat] = [m for m in self.melds[seat] if m != Meld("pong", kong.tile)] + [kong]
         payment = CONCEALED_KONG_PAYMENT if kong.concealed else KONG_PAYMENT
-        self._pay("kong", collect_from_all(seat, payment))
+        if payer is None:
+            self._pay("kong", collect_from_all(seat, payment))
+        else:
+            self._pay("kong", pay_alone(seat, payer, (NUM_SEATS - 1) * payment))
         again = self._replacement in ("kong", "kong on kong")
         self._replacement = "kong on kong" if again else "kong"
         self._receive(seat, self.wall.draw_replacement())
@@ -306,11 +345,10 @@ class Game:
 
     def _win_with_flowers(self, seat: int, drawer: int | None) -> None:
         """All eight flowers win, whatever the hand. `drawer` is set if the eighth was robbed."""
-        self._finish(seat, {"eight flowers": LIMIT}, drawer)
+        self._finish(seat, {"eight flowers": LIMIT}, win_payments(LIMIT, seat, drawer))
 
-    def _finish(self, winner: int, receipt: Receipt, discarder: int | None) -> None:
-        wonders = "thirteen wonders" in receipt
-        self._pay("win", win_payments(total_points(receipt), winner, discarder, wonders))
+    def _finish(self, winner: int, receipt: Receipt, money: list[int]) -> None:
+        self._pay("win", money)
         self.winner, self.receipt, self.done = winner, receipt, True
 
     def _flower_count(self, seat: int) -> int:

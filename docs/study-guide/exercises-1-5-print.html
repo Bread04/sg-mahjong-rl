@@ -1034,8 +1034,40 @@
     <div class="card"><h4>Testing the tests</h4>We broke 18 rules on purpose. The tests caught 17, and we
     strengthened one to catch the last.</div>
   </div>
-  <div class="mj"><b>Not finished:</b> some dangerous discards should make one player pay for everyone. That comes
-  next, and the AI shouldn't train before then, or it would learn that those discards are cheap.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>Dangerous discards: when one player pays for everyone</h2>
+  <p>Throw the winning tile into a hand that everyone could see was big, and you pay the whole bill.</p>
+  <table>
+    <tr><th style="width:62%">How Mei wins</th><th>Who pays</th></tr>
+    <tr><td>She draws the winning tile herself</td><td>Everyone</td></tr>
+    <tr><td>Ali throws it, and her table <b>clearly shows a big hand</b></td><td class="no">Ali pays for everything</td></tr>
+    <tr><td>Ali throws a <b>fresh</b> tile with fewer than 5 playable tiles left</td><td class="no">Ali pays for everything</td></tr>
+    <tr><td>Ali throws it, and neither is true</td><td>Ali double, the others normal</td></tr>
+  </table>
+  <h3>What "clearly shows a big hand" means</h3>
+  <table>
+    <tr><th style="width:45%">On her table</th><th>And she wins</th></tr>
+    <tr><td>A finished limit hand, or 4 certain points (own flowers, animals, dragon sets, her wind sets)</td><td>On any tile</td></tr>
+    <tr><td><span class="set lock"><span class="t">R</span><span class="t">R</span><span class="t">R</span></span><span class="set lock"><span class="t">G</span><span class="t">G</span><span class="t">G</span></span></td><td>On the third dragon, <span class="t">Wh</span></td></tr>
+    <tr><td><span class="set lock"><span class="t">E</span><span class="t">E</span><span class="t">E</span></span><span class="set lock"><span class="t">S</span><span class="t">S</span><span class="t">S</span></span><span class="set lock"><span class="t">W</span><span class="t">W</span><span class="t">W</span></span></td><td>On the fourth wind, <span class="t">N</span></td></tr>
+    <tr><td>3 or 4 sets</td><td>With the <b>whole hand</b> in one suit, all honors, all green, or all 1s and 9s</td></tr>
+  </table>
+  <h3>One hand, three endings</h3>
+  <p>On the table <span class="set lock"><span class="t">R</span><span class="t">R</span><span class="t">R</span></span><span class="set lock"><span class="t">G</span><span class="t">G</span><span class="t">G</span></span> In her hand <span class="set "><span class="t">2k</span><span class="t">3k</span><span class="t">4k</span></span><span class="set pair"><span class="t">Wh</span><span class="t">Wh</span></span><span class="set pair"><span class="t">5b</span><span class="t">5b</span></span></p>
+  <table>
+    <tr><th>What happens</th><th>Points</th><th>Ali pays</th><th>Others pay</th><th>Mei gets</th></tr>
+    <tr><td>Ali throws <span class="t">Wh</span></td><td class="num">5</td><td class="no num">$64</td><td class="num">$0</td><td class="num"><b>$64</b></td></tr>
+    <tr><td>Ali throws <span class="t">5b</span></td><td class="num">3</td><td class="num">$8</td><td class="num">$4 each</td><td class="num"><b>$16</b></td></tr>
+    <tr><td>Mei draws <span class="t">Wh</span></td><td class="num">5</td><td class="num">$32</td><td class="num">$32 each</td><td class="num"><b>$96</b></td></tr>
+  </table>
+  <div class="key"><b>What the AI learns:</b> it only fears what it pays for. If three players share the bill, a bad
+  throw looks cheap. Paying alone puts the cost on the player who made the choice.</div>
+  <p class="muted"><b>Fresh</b> means nobody has discarded that tile yet. A tile in a pong counts as discarded, a tile in
+  a chow doesn't. With fewer than 7 tiles left, throwing a fresh tile that gets konged means paying the whole kong
+  payment. Thirteen Wonders is always paid by all three losers.</p>
 </section>
 
 <!-- ============================== 7. GLOSSARY ============================== -->
@@ -1156,7 +1188,7 @@
   <span class="muted">Answer: Siti, if she says pong. The referee waits for both answers, and pong beats chow.</span></div>
 
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-24), ADRs 0004–0022, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-24), ADRs 0004–0023, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

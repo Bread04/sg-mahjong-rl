@@ -13,6 +13,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 7: Phase 1, reading a hand](#part-7-phase-1-reading-a-hand)
 - [Part 8: Phase 1, scoring and reward design](#part-8-phase-1-scoring-and-reward-design)
 - [Part 9: Phase 1, the referee](#part-9-phase-1-the-referee)
+- [Part 10: Phase 1, dangerous discards](#part-10-phase-1-dangerous-discards)
 
 ---
 
@@ -1026,7 +1027,7 @@ first, which is the nearest player. The `for` line looks for a pong or kong befo
 - In random games, every tile and every dollar is accounted for.
 - About 124,000 hands an hour with random players, on one process.
 - **Not checked yet:** the full comparison with v1.
-- **Not built yet:** dangerous discards, where one player pays for everyone. Until then, don't train on this.
+- Dangerous discards came in the next PR: see Part 10.
 
 ### 9.6 Self-check
 
@@ -1043,4 +1044,86 @@ No. The mask shows 0 for "win" until her next turn has started.
 <details><summary>3. Does the mask tell the AI that a discard is dangerous?</summary>
 
 No. The mask only says what is legal. Learning what is wise is the AI's job.
+</details>
+
+---
+
+## Part 10: Phase 1, dangerous discards
+
+Some discards make one player pay for everyone. The choices are in
+[ADR 0023](../decisions/0023-dangerous-discards.md), which follows the owner's table where it differs from the
+rules PDF.
+
+### 10.1 The rule
+
+```
+   Mei wins
+     ├── she drew the tile herself ─────────────► everyone pays
+     └── Ali threw it
+           ├── her table clearly showed a big hand ─► Ali pays for everything
+           ├── fresh tile, fewer than 5 left ───────► Ali pays for everything
+           └── otherwise ───────────────────────────► Ali pays double, the others pay normal
+```
+
+Thirteen Wonders is the exception: all three losers always pay double the limit.
+
+### 10.2 What "clearly shows a big hand" means
+
+| On the table | And the win |
+|---|---|
+| A finished limit hand, such as 3 dragon sets | anything |
+| 4 or more certain points: own flowers, animals, dragon sets, seat or round wind sets | anything |
+| 2 dragon sets, or 3 wind sets | on the third dragon, or the fourth wind |
+| 3 or 4 sets | the whole hand is one suit, all honors, all green, or all 1s and 9s |
+
+### 10.3 One hand, three endings
+
+Mei has ponged R and G. She holds a pair of white dragons and a pair of 5b, so either one wins.
+
+| How she wins | Points | Ali | Each of the others | Mei gets |
+|---|---|---|---|---|
+| Ali throws the white dragon | 5 | $64 | $0 | $64 |
+| Ali throws 5b | 3 | $8 | $4 | $16 |
+| She draws the white dragon | 5 | $32 | $32 | $96 |
+
+### 10.4 Fresh tiles near the end
+
+A tile is **fresh** if nobody has discarded it. A tile in a pong counts as discarded; a tile in a chow doesn't.
+
+- Fewer than 5 playable tiles left, and a fresh discard wins: the thrower pays for everything.
+- Fewer than 7 left, and a fresh discard is konged: the thrower pays the whole kong payment. If the replacement
+  tile then wins, it was self-drawn, so everyone pays the win.
+
+### 10.5 What this teaches the AI
+
+The AI only fears what it pays for. If three players share the bill, a bad throw looks three times cheaper
+than it should. Making the thrower pay everything puts the danger where the decision was made.
+
+*Feeding* Mei a dragon, when she later draws her own win, costs the feeder no more than anyone else. So the AI
+will learn to fear feeding less than throwing the winning tile. That matches the owner's table.
+
+### 10.6 The code, mapped
+
+| Code | In plain words |
+|---|---|
+| `shows_big_hand` (`scoring.py`) | could everyone see the hand was big, before the winning tile? |
+| `pay_alone` (`scoring.py`) | one player pays the whole bill |
+| `_is_fresh` (`game.py`) | is this discard fresh, this close to the end? |
+
+### 10.7 Self-check
+
+<details><summary>1. Mei shows three bamboo sets and wins on Ali's bamboo, but her pair is East. Who pays?</summary>
+
+Everyone, the normal way. It is only a half flush, so it wasn't really the big hand it looked like.
+</details>
+
+<details><summary>2. Ali throws the third dragon, Mei pongs it, then she draws her own winning tile. Who pays?</summary>
+
+Everyone pays the same: she drew it herself.
+</details>
+
+<details><summary>3. Why not just ban dangerous discards in the action mask?</summary>
+
+Sometimes the risk is worth it, for example when you are one tile from a big hand. A ban would stop the AI from
+ever learning when.
 </details>

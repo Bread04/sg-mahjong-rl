@@ -433,6 +433,118 @@ def test_seat_winds_follow_the_dealer() -> None:
     assert game.receipt == {"seat wind": 1}
 
 
+def test_a_first_draw_win_counts_even_after_someone_else_claims_a_set() -> None:
+    game = rig({0: "N", 1: "NN 9c", 3: READY_EAST}, draws="9b 4k")
+    discard(game, "N", {1: do("pong", "N")})
+    discard(game, "9c")
+    discard(game, "9b")
+    game.step(WIN)
+    assert game.receipt == {"opening win": 5}
+
+
+def test_a_player_whose_only_discard_was_claimed_has_still_discarded() -> None:
+    game = rig({0: READY_EAST + "N", 1: "NN 9c"}, draws="9b 9b 4k")
+    discard(game, "N", {1: do("pong", "N")})
+    for text in ("9c", "9b", "9b"):
+        discard(game, text)
+    game.step(WIN)
+    assert game.receipt == {"seat wind": 1, "round wind": 1, "fully concealed": 1}
+
+
+# --- Dangerous discards (ADR 0023) ---
+
+
+def showing_two_dragon_sets(draws: str) -> Game:
+    """Seat 1 has ponged R and G, and is waiting for Wh or 5b. `draws` come next, from seat 0."""
+    game = started({1: "RR GG WhWh 234k 55b 9c 9c"}, draws="R 1c 1c G 1c 1c" + draws)
+    for dragon in ("R", "G"):
+        discard(game, dragon, {1: do("pong", dragon)})
+        for text in ("9c", "1c", "1c"):
+            discard(game, text)
+    return game
+
+
+def test_throwing_the_winning_tile_into_a_clear_big_hand_pays_for_everyone() -> None:
+    game = showing_two_dragon_sets("Wh")
+    discard(game, "Wh", {1: WIN})
+    assert game.money == [-64, 64, 0, 0]
+
+
+def test_a_hand_that_is_not_clearly_big_is_paid_the_normal_way() -> None:
+    game = showing_two_dragon_sets("5b")
+    discard(game, "5b", {1: WIN})
+    assert game.receipt == {"dragon triplets": 2, "three lesser scholars": 1}
+    assert game.money == [-8, 16, -4, -4]
+
+
+def test_everyone_pays_a_self_drawn_win_however_big_it_looks() -> None:
+    game = showing_two_dragon_sets("2c Wh")
+    discard(game, "2c")
+    game.step(WIN)
+    assert game.money == [-32, 96, -32, -32]
+
+
+def draw_until(game: Game, left: int) -> int:
+    """Play quietly until `left` playable tiles remain. Returns the seat about to discard."""
+    while game.wall.remaining - RESERVED_TILES > left:
+        discard_drawn(game)
+    return game.current
+
+
+SPARE = " 8c 8c 8c 8c 6c 6c 6c"  # drawn after the tile we care about
+
+
+@pytest.mark.parametrize(("left", "pays_for_all"), [(4, True), (5, False)])
+def test_a_fresh_winning_tile_near_the_end(left: int, pays_for_all: bool) -> None:
+    hands = {1: READY_EAST, 2: "444k"}  # seat 2 hides the other three, so 4k is never seen
+    game = started(hands, last="4k" + SPARE[: 3 * left])
+    thrower = draw_until(game, left)
+    discard(game, "4k", {1: WIN})
+    expected = [0 if pays_for_all else -1] * 4
+    expected[1], expected[thrower] = 4, -4 if pays_for_all else -2
+    assert game.money == expected
+
+
+@pytest.mark.parametrize(
+    ("claim", "is_fresh"), [(None, False), (do("pong", "4k"), False), (do("chow", "4k"), True)]
+)
+def test_what_makes_a_tile_fresh(claim: Action | None, is_fresh: bool) -> None:
+    # Seat 0 throws a 4k early: nobody takes it, or seat 1 pongs or chows it.
+    hands = {1: "44k 56k 9c", 3: READY_EAST}
+    left = 2 if claim is None else 1  # a claim shifts the turns, and seat 3 mustn't draw the 4k
+    game = started(hands, draws="4k", last="4k 8c 8c"[: 2 + 3 * left])
+    if claim is None:
+        discard(game, "4k")
+    else:
+        discard(game, "4k", {1: claim})
+        discard(game, "9c")
+    thrower = draw_until(game, left)
+    discard(game, "4k", {3: WIN})
+    expected = [0 if is_fresh else -1] * 4
+    expected[3], expected[thrower] = 4, -4 if is_fresh else -2
+    assert game.money == expected
+
+
+@pytest.mark.parametrize(("left", "pays_for_all"), [(6, True), (7, False)])
+def test_a_fresh_kong_near_the_end(left: int, pays_for_all: bool) -> None:
+    game = started({0: "777c 123b EEE 23k 55b"}, last="7c" + SPARE[: 3 * left], back="4k")
+    thrower = draw_until(game, left)
+    discard(game, "7c", {0: do("kong", "7c")})
+    expected = [0 if pays_for_all else -2] * 4
+    expected[0], expected[thrower] = 6, -6 if pays_for_all else -2
+    assert game.money == expected
+    game.step(WIN)  # on the replacement tile: self-drawn, so everyone pays the win
+    assert len({game.payments[-1].money[seat] for seat in (1, 2, 3)}) == 1
+
+
+def test_thirteen_wonders_is_always_paid_by_everyone() -> None:
+    hands = {1: "19b 19c 199k ESWNRG", 2: "WhWhWh"}
+    game = started(hands, quiet="8b 8b 8b 8b", last="Wh")
+    draw_until(game, 0)
+    discard(game, "Wh", {1: WIN})
+    assert game.money == [-32, 96, -32, -32]
+
+
 # --- Always true, whatever the players do ---
 
 
