@@ -176,9 +176,12 @@ def train(start: Path, folder: Path, settings: SelfPlay, workers: int) -> None:
     versions: list[Path] = []
 
     def save(path: Path) -> Path:
-        weights = {k: v.cpu() for k, v in learner.player.state_dict().items()}
+        weights, coach = (
+            {k: v.cpu() for k, v in net.state_dict().items()}
+            for net in (learner.player, learner.coach)
+        )
         about = {"settings": asdict(shape), "self_play": asdict(settings), "start": str(start)}
-        torch.save({**about, "weights": weights}, path)
+        torch.save({**about, "weights": weights, "coach": coach}, path)
         return path
 
     versions.append(save(folder / "v00.pt"))

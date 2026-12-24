@@ -13,7 +13,7 @@ from sgmj.rl import ppo  # noqa: E402
 from sgmj.rl.bc import Settings, load, network_player  # noqa: E402
 from sgmj.rl.collect import unpack  # noqa: E402
 from sgmj.rl.model import CoachNet, PolicyNet  # noqa: E402
-from sgmj.rl.self_play import GREEDY, OLDER, SELF, Job, Table, play  # noqa: E402
+from sgmj.rl.self_play import GREEDY, NEWEST, OLDER, SELF, Job, Table, play  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -68,6 +68,51 @@ def test_replaying_the_saved_moves_gives_the_same_tables_and_money(start) -> Non
         assert not any(rows)
 
 
+def test_every_dollar_after_a_first_choice_is_counted(start, monkeypatch) -> None:
+    """Including money that arrives while nobody has a real choice."""
+    steps, step = [], MahjongEnv.step
+
+    def pay_everyone_a_dollar(env: MahjongEnv, move: int) -> None:
+        step(env, move)
+        env.rewards = dict.fromkeys(env.rewards, 1.0)
+        steps.append(move)
+
+    monkeypatch.setattr(MahjongEnv, "step", pay_everyone_a_dollar)
+    table = Table(ppo.FIRST_SEED, job(start, against_self=1.0, against_older=0.0))
+    before: dict[int, int] = {}
+    while not table.env.game.done:
+        before.setdefault(table.env.game.current, len(steps))
+        table.choose(int(np.flatnonzero(table.mask)[-1]), 0.0)
+    assert len(before) == 4
+    for seat, rows in table.choices.items():
+        assert sum(row[-1] for row in rows) == len(steps) - before[seat]
+
+
+def test_each_seat_is_played_by_the_right_player(start) -> None:
+    for against_older, others in ((1.0, {0, 1, 2}), (0.0, {3})):
+        for seed in range(ppo.FIRST_SEED, ppo.FIRST_SEED + 5):
+            table = Table(seed, job(start, against_self=0.0, against_older=against_older))
+            seen: dict[int, set[int]] = {}
+            while not table.env.game.done:
+                seen.setdefault(table.env.game.current, set()).add(table.player())
+                table.choose(int(np.flatnonzero(table.mask)[0]), 0.0)
+            assert seen.pop(table.me) == {NEWEST}
+            assert all(len(players) == 1 for players in seen.values())
+            assert set.union(*seen.values()) <= others
+            if against_older:
+                assert len(set.union(*seen.values())) == len(seen)
+
+
+def test_moves_are_drawn_by_chance_not_always_the_favourite(start) -> None:
+    got = play(job(start, hands=20, against_self=1.0))
+    net = load(start)[0]
+    grids = torch.from_numpy(np.stack([unpack(g) for g in got.grids]))
+    with torch.no_grad():
+        best = net(grids, torch.from_numpy(got.masks)).softmax(1).max(1).values.numpy()
+    favourite = np.isclose(np.exp(got.logps), best, atol=1e-5)
+    assert abs(favourite.mean() - best.mean()) < 0.05
+
+
 def test_the_saved_chance_is_the_networks_own(start) -> None:
     got = play(job(start))
     net = load(start)[0]
@@ -118,6 +163,29 @@ def test_the_clip_stops_paying_after_a_big_change() -> None:
         new = torch.tensor([change], requires_grad=True)
         ppo.player_loss(new, old, torch.tensor([gain]), clip=0.2).backward()
         assert torch.sign(new.grad).item() == expected
+
+
+def test_the_coach_is_told_the_money_in_tens_of_dollars(start) -> None:
+    got = play(job(start))
+    learner = ppo.Learner(load(start)[0], ppo.SelfPlay(device="cpu", lam=1.0))
+    batch, _ = learner.score(got)
+    # With lam=1 the target is simply all the money still to come, whatever the coach guessed
+    to_come = ppo.credit(got.rewards / 10, np.zeros(len(got.moves)), got.last, 1.0)
+    assert np.allclose(batch.target.numpy(), to_come, atol=1e-4)
+
+
+def test_curiosity_spreads_the_chances() -> None:
+    def spread(curiosity: float) -> float:
+        torch.manual_seed(0)
+        settings = ppo.SelfPlay(device="cpu", learning_rate=1e-3, epochs=20, curiosity=curiosity)
+        learner = ppo.Learner(PolicyNet(16, 1), settings)
+        batch = a_batch()
+        learner.study(batch, pull=0.0, coach_only=False)
+        with torch.no_grad():
+            chances = learner.player(ppo.to_grid(batch.grid), batch.mask).softmax(1)
+        return float(-(chances * chances.clamp_min(1e-9).log()).sum(1).mean())
+
+    assert spread(1.0) > spread(-1.0)
 
 
 def a_batch(size: int = 64) -> ppo.Batch:
@@ -194,6 +262,7 @@ def test_the_player_waits_while_the_coach_learns(start, tmp_path) -> None:
 def test_a_run_saves_versions_that_can_play(start, tmp_path) -> None:
     ppo.train(start, tmp_path, tiny(), workers=1)
     assert sorted(p.name for p in tmp_path.glob("v*.pt")) == ["v00.pt", "v01.pt", "v02.pt"]
+    assert torch.load(tmp_path / "v02.pt")["coach"]
     first, last = (load(tmp_path / f"v{n}.pt")[0].state_dict() for n in ("00", "02"))
     assert any(not torch.equal(first[k], last[k]) for k in first)
     env = MahjongEnv()
@@ -202,6 +271,18 @@ def test_a_run_saves_versions_that_can_play(start, tmp_path) -> None:
     while not env.game.done:
         seen = env.observe(env.agent_selection)
         env.step(player(seen["observation"], seen["action_mask"]))
+
+
+def test_every_round_uses_new_deals_the_newest_network_and_the_whole_league(
+    start, tmp_path, monkeypatch
+) -> None:
+    jobs = []
+    monkeypatch.setattr(ppo, "play", lambda j: (jobs.append(j), play(j))[1])
+    ppo.train(start, tmp_path, tiny(rounds=6, saves=6, coach_first=6), workers=1)
+    seeds = [seed for j in jobs for seed in range(j.first_seed, j.first_seed + j.hands)]
+    assert len(seeds) == len(set(seeds)) == 6 * 16
+    assert len({j.stamp for j in jobs}) == 6
+    assert len({path for j in jobs for path in j.older}) > 2
 
 
 def test_a_run_never_writes_over_another(start, tmp_path) -> None:
