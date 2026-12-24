@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 
 import numpy as np
 
@@ -39,6 +40,10 @@ class Scorecard:
     margin: float  # the 95% confidence interval is money ± margin
     win_rate: float
     throw_rate: float  # how often it threw the winning tile
+
+    def within(self, limit: float) -> bool:
+        """Is the whole range within `limit` dollars of zero? A close match needs enough deals."""
+        return abs(self.money) + self.margin <= limit
 
     def __str__(self) -> str:
         low, high = self.money - self.margin, self.money + self.margin
@@ -102,17 +107,33 @@ def compare(
         return scorecard(list(pool.map(play, seeds, chunksize=4)))
 
 
+def find_player(name: str) -> NewPlayer:
+    """A player by name, or a saved network by its .pt file."""
+    if name in PLAYERS:
+        return PLAYERS[name]
+    path = Path(name)
+    if path.suffix != ".pt" or not path.exists():
+        raise SystemExit(f"no player called {name}: use {', '.join(PLAYERS)} or a .pt file")
+    from sgmj.rl.bc import network_player  # needs PyTorch, which the simple players don't
+
+    return partial(network_player, path)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    parser.add_argument("--challenger", choices=PLAYERS, default="greedy")
-    parser.add_argument("--opponent", choices=PLAYERS, default="random")
+    parser = argparse.ArgumentParser(description="Is one player better, or just luckier?")
+    parser.add_argument("--challenger", default="greedy", help="random, greedy or a .pt file")
+    parser.add_argument("--opponent", default="random", help="random, greedy or a .pt file")
     parser.add_argument("--deals", type=int, default=DEALS, help="choose this before you run")
+    parser.add_argument("--within", type=float, help="also say if it is this close to equal, in $")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     args = parser.parse_args()
+    challenger, opponent = find_player(args.challenger), find_player(args.opponent)
     print(f"{args.challenger} against three {args.opponent} players")
-    print(
-        compare(PLAYERS[args.challenger], PLAYERS[args.opponent], args.deals, workers=args.workers)
-    )
+    card = compare(challenger, opponent, args.deals, workers=args.workers)
+    print(card)
+    if args.within is not None:
+        verdict = "yes" if card.within(args.within) else "no"
+        print(f"within ${args.within:.2f} of equal: {verdict}")
 
 
 if __name__ == "__main__":

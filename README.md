@@ -4,9 +4,10 @@
 A reinforcement-learning agent for **Singapore Mahjong**, built from first principles:
 a fast multi-agent environment, a self-play PPO agent, and a statistically rigorous evaluation harness.
 
-> Status: **Phase 2**: two simple players and a fair way to compare them. Greedy beats three random
-> players by $7.88 a hand (95% CI 7.43 to 8.33, 1,000 deals played in all four seats). Phase 1, the
-> rules engine and environment, is tagged `v0.1.0`. Phase 0 (RL fundamentals) is done, with
+> Status: **Phase 3**: a network that plays like its teacher. A 20-layer ResNet copied the greedy player
+> and now breaks even against three of them: $0.04 a hand (95% CI −0.01 to 0.08, 2,000 deals played in
+> all four seats). Greedy itself beats three random players by $7.88 a hand (95% CI 7.43 to 8.33, 1,000
+> deals). Next is Phase 4, self-play. Phase 1, the rules engine and environment, is tagged `v0.1.0`. Phase 0 (RL fundamentals) is done, with
 > one target accepted as missed: DQN solved 2 of 3 seeds
 > ([ADR 0008](docs/decisions/0008-exercise-3-result-accepted.md)). See [`docs/roadmap.md`](docs/roadmap.md).
 >

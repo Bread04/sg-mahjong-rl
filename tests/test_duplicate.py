@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from sgmj.agents.baselines import greedy_player, random_player
-from sgmj.eval.duplicate import Hand, compare, play_deal, scorecard
+from sgmj.eval.duplicate import Hand, Scorecard, compare, play_deal, scorecard
 
 
 def hands(*money: float) -> list[Hand]:
@@ -60,3 +60,13 @@ def test_the_number_of_workers_does_not_change_the_result() -> None:
 
 def test_greedy_makes_money_against_random() -> None:
     assert compare(greedy_player, random_player, deals=12, workers=1).money > 0
+
+
+def test_a_close_match_needs_the_whole_range_inside_the_limit() -> None:
+    def card(money: float, margin: float) -> Scorecard:
+        return Scorecard(deals=2, money=money, margin=margin, win_rate=0, throw_rate=0)
+
+    assert card(-0.2, 0.25).within(0.5)
+    assert not card(-0.3, 0.25).within(0.5)
+    assert not card(0.3, 0.25).within(0.5)
+    assert not card(0.0, 2.0).within(0.5)  # too few hands to say
