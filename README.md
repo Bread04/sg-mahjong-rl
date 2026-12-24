@@ -4,11 +4,9 @@
 A reinforcement-learning agent for **Singapore Mahjong**, built from first principles:
 a fast multi-agent environment, a self-play PPO agent, and a statistically rigorous evaluation harness.
 
-> Status: **Phase 3**: a network that plays like its teacher. A 20-layer ResNet copied the greedy player
-> and now breaks even against three of them: $0.04 a hand (95% CI −0.01 to 0.08, 2,000 deals played in
-> all four seats). Greedy itself beats three random players by $7.88 a hand (95% CI 7.43 to 8.33, 1,000
-> deals). Next is Phase 4, self-play. Phase 1, the rules engine and environment, is tagged `v0.1.0`. Phase 0 (RL fundamentals) is done, with
-> one target accepted as missed: DQN solved 2 of 3 seeds
+> Status: **Phase 3 is done**: a network that plays about as well as its teacher, the greedy player, by copying it.
+> Next is **Phase 4**, self-play, to get better than greedy. Phase 1, the rules engine and environment, is tagged
+> `v0.1.0`. Phase 0 (RL fundamentals) is done, with one target accepted as missed: DQN solved 2 of 3 seeds
 > ([ADR 0008](docs/decisions/0008-exercise-3-result-accepted.md)). See [`docs/roadmap.md`](docs/roadmap.md).
 >
 > New to RL? Start with the [beginner's guide (PDF)](docs/study-guide/exercises-1-5.pdf).
@@ -24,9 +22,9 @@ a fast multi-agent environment, a self-play PPO agent, and a statistically rigor
 ```
 src/sgmj/
   env/       rules engine + PettingZoo environment      (Phase 1)
-  agents/    random / greedy / rule-based baselines      (Phase 2)
+  agents/    random and greedy players                    (Phase 2)
   eval/      duplicate-play evaluation harness           (Phase 2)
-  rl/        model, behaviour cloning, PPO, league       (Phases 3-4)
+  rl/        model, behaviour cloning (Phase 3); PPO, league (Phase 4, next)
 exercises/   Phase 0 RL-from-scratch exercises (CartPole -> LunarLander -> Connect Four)
 tests/       pytest + hypothesis property tests
 docs/        roadmap, decisions, lab journal, study guide
@@ -49,4 +47,22 @@ uv run python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_
 
 ## Results
 
-_Nothing yet, by design. No result goes here without a confidence interval from `sgmj.eval`._
+Money per hand against three copies of the opponent. Each deal is played in all four seats.
+
+| Player | Opponents | Deals | Money per hand (95% CI) |
+|---|---|---|---|
+| Greedy (fixed rules) | random | 1,000 | $7.88 (7.43 to 8.33) |
+| Small network, 96,336 weights | greedy | 2,000 | −$0.11 (−0.25 to 0.02) |
+| ResNet, 3.1M weights | greedy | 2,000 | $0.04 (−0.01 to 0.08) |
+
+The networks learned by copying greedy, so breaking even was the goal
+([ADR 0027](docs/decisions/0027-behaviour-cloning.md)). Each was trained once, with one seed. No result goes here
+without a confidence interval from `sgmj.eval`.
+
+To train and test the ResNet (needs the `rl` extra and an NVIDIA graphics card):
+
+```bash
+uv run python -m sgmj.rl.collect
+uv run python -m sgmj.rl.bc --name big
+uv run python -m sgmj.eval.duplicate --challenger runs/bc/big.pt --opponent greedy --deals 2000 --within 0.5
+```

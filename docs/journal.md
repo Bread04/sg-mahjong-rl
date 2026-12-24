@@ -503,5 +503,6 @@ Any AI trained on that game loop learned a different game.
 - Why force random moves: "to make it learn from moves that greedy never teaches". (The situations are new; the answer is still greedy's.)
 - Would a network with 9 in 10 moves right get most 10-choice hands perfect? "no because slips add up". At first I said the demo's loss was random.
 - What can losing $8 teach that copying can't? "to not throw dangerous tiles". At first I thought copying more hands could make it much better than greedy.
+- Asked what a slip is. It's one choice where the network plays something different from greedy (study guide 15.2).
 
 **Next:** Phase 4: self-play.
