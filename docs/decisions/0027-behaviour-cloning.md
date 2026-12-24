@@ -51,3 +51,18 @@ players (95% CI −2.14 to −1.15). It had memorised its hands: more training d
   greedy best on those.
 - Seeds below 1,000,000 are for training, the rest for evaluation (ADR 0026).
 - Each saved network carries its settings, so it can be rebuilt and traced.
+
+## Result
+
+Both networks passed, so greedy's corrections (3B) were not needed. Each was tested once, against three
+greedy players over 2,000 deals.
+
+| Network | Weights | Matches greedy on held-out moves | Money per hand (95% CI) | Time per move, one core |
+|---|---|---|---|---|
+| Small | 96,336 | 97.67% | −$0.11 (−0.25 to 0.02) | 0.28 ms |
+| ResNet | 3,097,136 | 99.78% | $0.04 (−0.01 to 0.08) | 3.45 ms |
+
+The ResNet copies better. The two money ranges overlap, so this doesn't show that it earns more. It is
+about 12 times slower per move on one core, which matters for self-play in Phase 4.
+
+Each network was trained once, with one seed.

@@ -2,7 +2,7 @@
 
 Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
 [`index.html`](index.html). From Exercise 4 on, the guide lives here (ADR 0010). A printable PDF for
-beginners covers Exercises 1–5 and Phases 1–2 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
+beginners covers Exercises 1–5 and Phases 1–3 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
 
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
@@ -18,6 +18,7 @@ beginners covers Exercises 1–5 and Phases 1–2 so far: [`exercises-1-5.pdf`](
 - [Part 12: Phase 1, what the AI sees](#part-12-phase-1-what-the-ai-sees)
 - [Part 13: Phase 2, better or just lucky?](#part-13-phase-2-better-or-just-lucky)
 - [Part 14: Copy first, then self-play](#part-14-copy-first-then-self-play)
+- [Part 15: Phase 3, learning by copying](#part-15-phase-3-learning-by-copying)
 
 ---
 
@@ -1447,4 +1448,92 @@ No. It copies the weakness as well. It needs self-play, or a better teacher, to 
 to defend well?</summary>
 
 Not clearly. It may just be giving up on hands. Money per hand, with its range, settles it.
+</details>
+
+---
+
+## Part 15: Phase 3, learning by copying
+
+The choices and results are in [ADR 0027](../decisions/0027-behaviour-cloning.md).
+
+### 15.1 The loop
+
+```
+   look at a hand ──► guess a move ──► compare with greedy's ──► nudge every knob ──┐
+        ▲                                                                           │
+        └───────────────── repeat about 9,500 times, 1,024 moves at a time ─────────┘
+```
+
+This is **behaviour cloning**. Greedy played 30,000 hands, which gave 1.7 million real choices to copy.
+
+### 15.2 Slips add up
+
+A player makes about 14 real choices a hand, so the rough chance of a hand with no slip is:
+
+| Matches greedy | A whole hand with no slip |
+|---|---|
+| 93% (the demo) | about 1 in 3 |
+| 97.67% (small) | about 7 in 10 |
+| 99.78% (ResNet) | about 97 in 100 |
+
+### 15.3 Showing it how to recover
+
+Greedy never makes the network's mistakes, so the network would never see what to do after one. In 5% of choices we
+force a random move, and greedy plays on from the mess. The saved answer is always greedy's, never the random move.
+
+### 15.4 ResNet: keep it, and add to it
+
+```python
+x = layer(x)        # ordinary: replace what you had
+x = x + layer(x)    # ResNet: keep it, and add to it
+```
+
+The shortcut helps the hand's information reach the last layer, and helps corrections travel back to the first. If we
+stop the finished network early and ask for its move:
+
+| Stopped after block | 0 | 2 | 4 | 6 | 8 | 10 |
+|---|---|---|---|---|---|---|
+| Matches greedy | 44% | 57% | 81% | 84% | 88% | 99.8% |
+
+The early blocks were never trained to answer, so these are rough peeks.
+
+### 15.5 Hands it has never seen
+
+5% of hands are held back and never trained on. Scoring well on practised hands might only be memory. Whole hands are
+held back, because two moves from one hand look almost the same.
+
+### 15.6 The result
+
+| Against three greedy players, 2,000 deals | Money per hand | 95% range | Within $0.50 of equal? |
+|---|---|---|---|
+| Small network | −$0.11 | −0.25 to 0.02 | yes |
+| ResNet | $0.04 | −0.01 to 0.08 | yes |
+
+Both pass. The ranges overlap, so we can't say the ResNet earns more, only that it copies better.
+
+### 15.7 The code, mapped
+
+| Code | What it does |
+|---|---|
+| `play_hand` (`collect.py`) | one greedy hand, with bumps |
+| `split` (`collect.py`) | holds back whole hands |
+| `Block` (`model.py`) | the shortcut |
+| `train` (`bc.py`) | the loop, keeping the version best on unseen hands |
+| `network_player` (`bc.py`) | lets a saved network sit at the table |
+
+### 15.8 Self-check
+
+<details><summary>1. Network A copies 97% of moves but loses $1 a hand. B copies 94% and breaks even. Which is better?</summary>
+
+B. Money is what we care about. A's few slips may come at the moments that cost most.
+</details>
+
+<details><summary>2. Why save greedy's choice instead of the random bump?</summary>
+
+The bump is there to make a mess, not to be copied. We want the network to learn how to play on from it.
+</details>
+
+<details><summary>3. The ResNet matches greedy 99.8% of the time. Will it defend?</summary>
+
+No. Its teacher never does. That is what self-play is for.
 </details>

@@ -477,3 +477,28 @@ Any AI trained on that game loop learned a different game.
 **My decision:** keep plain greedy as the teacher. Add hand-written defence only if self-play doesn't teach it.
 
 **Next:** Phase 3: approve the decisions, then build the copying network.
+
+## 2026-12-24: Learning by copying
+**Question / hypothesis:** Can a network play as well as greedy just by copying its moves?
+**What I did:** Approved ADR 0027, branch `phase-3-behaviour-cloning`. I chose the deeper network. Greedy played 30,000 hands, and two networks learned from the same 1.7 million choices. Tests first. Claude wrote the code.
+**Result:** Both passed: the whole range is within $0.50 of zero against three greedy players, over 2,000 deals.
+
+| Network | Matches greedy on unseen moves | Money per hand (95% CI) |
+|---|---|---|
+| Small, 96,336 weights | 97.67% | −$0.11 (−0.25 to 0.02) |
+| ResNet, 3.1 million weights | 99.78% | $0.04 (−0.01 to 0.08) |
+
+358 tests pass. Claude planted 15 bugs, one at a time: the first tests missed 3. One was training on the held-out hands. Two are now caught, and the third is harmless.
+
+**Summary (Claude's summary for me to edit):**
+- Small slips add up over a hand, so 93% was not nearly enough.
+- The ResNet copies better, but the money ranges overlap, so we can't say it earns more. It is about 12 times slower per move.
+- Neither network defends, because greedy doesn't.
+
+**In my words so far:**
+- ResNet "ensures info would not get lost going through multiple layers".
+- Why hold hands back: "to test it on hands it has never seen".
+
+**My explain-back:** to do before merging.
+
+**Next:** Phase 4: self-play.
