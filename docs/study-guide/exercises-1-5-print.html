@@ -55,7 +55,7 @@
   .cover { display: flex; flex-direction: column; justify-content: center; min-height: 250mm; }
   .big-q { font-size: 13pt; margin: 4px 0; }
   .num { font-variant-numeric: tabular-nums; }
-  table.compact { font-size: 8.4pt; }
+  table.compact { font-size: 8.2pt; }
   table.compact td, table.compact th { padding: 1px 6px; }
   .check .box { padding: 4px 12px; margin: 5px 0; font-size: 9.2pt; }
   .t { display: inline-block; border: 1px solid #999; border-radius: 4px; padding: 1px 5px; margin: 1px;
@@ -1070,6 +1070,43 @@
   payment. Thirteen Wonders is always paid by all three losers.</p>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>Checking our engine against the old one</h2>
+  <p>We played the same 10,000 hands on both engines, with the same tiles and the same moves, and looked into every
+  difference. This is called <b>differential testing</b>.</p>
+  <div class="flow">
+    <div class="step">Same tiles,<br>same moves</div><div class="arrow">→</div>
+    <div class="step">Our engine<br>and the old one</div><div class="arrow">→</div>
+    <div class="step">Same<br>result?</div><div class="arrow">→</div>
+    <div class="step" style="border-color:#f47230">If not, the rules PDF<br>decides who is right</div>
+  </div>
+  <h3>The old engine was playing a different game</h3>
+  <table>
+    <tr><th style="width:40%">Bug in the old engine</th><th>What happened</th></tr>
+    <tr><td>Draws a tile after a pong or chow</td><td>Players held 15 to 18 tiles. 102 of its 145 wins had too many.</td></tr>
+    <tr><td>Wrong chow check</td><td>With <span class="set "><span class="t">4b</span><span class="t">6b</span></span> you couldn't chow <span class="t">5b</span></td></tr>
+    <tr><td>No zimo with sets on the table</td><td>It refused 171 real wins in 800 hands, all worth at least 1 tai</td></tr>
+  </table>
+  <p>We repaired these in a temporary copy, so both engines could play whole hands side by side.</p>
+  <h3>The result</h3>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="card"><h4>9,743</h4>hands ended the same</div>
+    <div class="card"><h4>257</h4>ended differently, and we found the reason for each</div>
+    <div class="card"><h4 class="ok">0</h4>unexplained</div>
+  </div>
+  <h3>The most common reason</h3>
+  <table>
+    <tr><td style="width:27%"><b>The tiles</b></td><td><span class="set "><span class="t">1b</span><span class="t">1b</span><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span> plus three other sequences</td></tr>
+    <tr><td><b>Old engine</b></td><td><span class="set "><span class="t">1b</span><span class="t">1b</span><span class="t">1b</span></span><span class="set bad"><span class="t">2b</span><span class="t">3b</span></span> <span class="no">Takes the triplet first, so it misses the sequence hand</span></td></tr>
+    <tr><td><b>Ours</b></td><td><span class="set pair"><span class="t">1b</span><span class="t">1b</span></span><span class="set "><span class="t">1b</span><span class="t">2b</span><span class="t">3b</span></span> <span class="ok">Four sequences and a pair</span></td></tr>
+  </table>
+  <div class="key"><b>Can we trust a zero?</b> A checker that never complains might be blind. So we planted 14 bugs in
+  our own engine, one at a time. The comparison noticed all 14.</div>
+  <div class="mj"><b>What it can't show:</b> money and dangerous discards weren't compared, and the dealer was always the
+  same seat. Those have their own tests. A rule we misread could also be wrong on both sides.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -1088,6 +1125,7 @@
     <tr><td><b>Confidence interval</b></td><td>A range that probably contains the true answer: "wins 55% ± 3%", not "won 4 of 7 tonight".</td></tr>
     <tr><td><b>Credit assignment</b></td><td>Working out which moves deserve credit for a result that came later.</td></tr>
     <tr><td><b>Deadly triad</b></td><td>Bootstrapping + learning from old moves + a neural network: together they can spiral out of control.</td></tr>
+    <tr><td><b>Differential testing</b></td><td>Running two programs on the same input and looking into every difference.</td></tr>
     <tr><td><b>Discount (γ)</b></td><td>How much the future counts. Each step back, credit × γ.</td></tr>
     <tr><td><b>Done flag</b></td><td>The final whistle: credit doesn't cross into the next hand.</td></tr>
     <tr><td><b>DQN</b></td><td>Deep Q-Network: learn a price for every move, play the highest (Ex 3).</td></tr>
@@ -1188,7 +1226,7 @@
   <span class="muted">Answer: Siti, if she says pong. The referee waits for both answers, and pong beats chow.</span></div>
 
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-24), ADRs 0004–0023, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-24), ADRs 0004–0024, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

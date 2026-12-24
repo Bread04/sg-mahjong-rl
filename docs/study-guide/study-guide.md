@@ -14,6 +14,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 8: Phase 1, scoring and reward design](#part-8-phase-1-scoring-and-reward-design)
 - [Part 9: Phase 1, the referee](#part-9-phase-1-the-referee)
 - [Part 10: Phase 1, dangerous discards](#part-10-phase-1-dangerous-discards)
+- [Part 11: Phase 1, checking against v1](#part-11-phase-1-checking-against-v1)
 
 ---
 
@@ -1026,7 +1027,7 @@ first, which is the nearest player. The `for` line looks for a pong or kong befo
   strengthened to catch the last.
 - In random games, every tile and every dollar is accounted for.
 - About 124,000 hands an hour with random players, on one process.
-- **Not checked yet:** the full comparison with v1.
+- The full comparison with v1 is in Part 11.
 - Dangerous discards came in the next PR: see Part 10.
 
 ### 9.6 Self-check
@@ -1126,4 +1127,75 @@ Everyone pays the same: she drew it herself.
 
 Sometimes the risk is worth it, for example when you are one tile from a big hand. A ban would stop the AI from
 ever learning when.
+</details>
+
+---
+
+## Part 11: Phase 1, checking against v1
+
+`scripts/compare_v1.py` plays the same hands on this engine and the old one. The choices are in
+[ADR 0024](../decisions/0024-comparing-with-v1.md).
+
+### 11.1 Differential testing
+
+```
+                 ┌──► our engine ──┐
+   same tiles,   │                 ├──► same result?  ── yes ──► next hand
+   same moves ───┤                 │         │
+                 └──► v1 ──────────┘         no
+                                             ▼
+                              who is right? the rules PDF decides
+```
+
+A difference tells you that *someone* is wrong, not *who*.
+
+### 11.2 v1 had to be repaired first
+
+| v1 bug | What it did |
+|---|---|
+| Draws a tile after a pong or chow | hands of 15 to 18 tiles: 102 of its 145 wins had too many |
+| Wrong chow check | with 4b 6b you can't chow 5b |
+| No zimo with sets on the table | it refused 171 real wins in 800 hands, all worth at least 1 tai |
+
+With these repaired in memory, the two engines can play whole hands side by side.
+
+### 11.3 The result
+
+| 10,000 hands | |
+|---|---|
+| Same ending | 9,743 |
+| Different, with the reason found | 257 |
+| Unexplained | **0** |
+
+The biggest reason, 129 hands: v1 takes triplets out first.
+
+```
+   1b 1b 1b 2b 3b, plus three other sequences
+     v1:    [1b 1b 1b]  2b 3b left over      → misses the sequence hand
+     ours:  [1b 1b]  [1b 2b 3b]              → four sequences and a pair
+```
+
+### 11.4 Can we trust a zero?
+
+A checker that never complains might be blind. So we planted 14 bugs in our own engine, one at a time, and the
+comparison noticed all of them. The rarest needed 2,400 hands to show up.
+
+It still can't show everything. Money and dangerous discards weren't compared, the dealer was always seat 0,
+and a PDF rule we misread could be wrong on both sides.
+
+### 11.5 Self-check
+
+<details><summary>1. The two engines disagree on a hand. Is ours wrong?</summary>
+
+Not necessarily. Either one could be. Look the case up in the rules PDF, or ask the owner where the PDF is silent.
+</details>
+
+<details><summary>2. Why plant bugs in our own engine?</summary>
+
+To check the checker. If it can't notice a bug we know about, "0 unexplained" means nothing.
+</details>
+
+<details><summary>3. Why does it matter for the AI that v1 drew a tile after every claim?</summary>
+
+The AI learns whatever game it plays. Free tiles make claiming look much better than it really is.
 </details>
