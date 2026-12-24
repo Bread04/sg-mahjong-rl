@@ -385,3 +385,19 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 **Not done yet:** a dangerous discard still pays the normal way, so no training on this yet.
 
 **Next:** dangerous discards, where one player pays for everyone.
+
+## 2026-12-24: Dangerous discards
+**Question / hypothesis:** When should one player pay for everyone, and what does that teach the AI?
+**What I did:** Chose my table's rule over the PDF's where they differ (ADR 0023). Branch `phase-1-dangerous-discards`, tests first. Claude wrote the code.
+**Result:** 34 new tests pass, 244 in total. Claude broke 23 parts of the new code, one at a time: 22 were caught, and a test was added for the last. v1 has no code for this rule, so it can't be compared.
+
+**My decisions:**
+- If the winner draws the winning tile, everyone pays, even if someone fed them earlier. The PDF makes the feeder pay for everyone.
+- If I throw the winning tile and the table clearly shows a big hand, I pay for everything. The hand must really be that big hand.
+- Concealed kongs count as showing, and robbing a kong counts as a throw.
+
+**What I learned about reward design (Claude's summary for me to edit):** I first said that without this rule the AI would never throw the third dragon. It is the other way round: without it the mistake is shared by three players, so it looks cheap. The AI only fears what it pays for. Under my rule, feeding still costs no more than it costs the others, so the AI will fear throwing the winning tile more than feeding.
+
+**My explain-back:** skipped, my choice.
+
+**Next:** the 10,000-game comparison with v1, or the PettingZoo environment.
