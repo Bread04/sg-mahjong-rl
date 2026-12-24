@@ -435,6 +435,9 @@ Any AI trained on that game loop learned a different game.
 
 **Left out for now:** the order of discards, which tile was just drawn, and tiles I missed (the mask blocks those).
 
-**My explain-back:** to do before merging.
+**My explain-back:**
+- Why the grid must not show another player's secret answer: not sure at first. Then, for an AI that trained seeing the next wall tile: "it would play badly because it cant see the next tile".
+- If only the last mover got a reward, the player who threw the winning tile "would keep throwing them because it never gets punished".
+- Reading move number 70 (a chow): skipped, my choice.
 
 **Next:** Phase 2: a random player, a greedy player, and a fair way to compare them.
