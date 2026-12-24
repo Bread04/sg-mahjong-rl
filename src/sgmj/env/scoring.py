@@ -178,7 +178,7 @@ def _sequence_points(win: Win, triplets: set[int], pair: int) -> Receipt:
     return {"lesser sequence hand": 1} if win.bonus else {"sequence hand": 4}
 
 
-def _own_flowers(seat_wind: int) -> frozenset[int]:
+def own_flowers(seat_wind: int) -> frozenset[int]:
     first = FLOWERS[2 * (seat_wind - EAST)]
     return frozenset({first, first + 1})
 
@@ -187,7 +187,7 @@ def _bonus_points(win: Win) -> Receipt:
     held = set(win.bonus)
     animals = len(held & set(ANIMALS))
     return {
-        "own flowers": len(held & _own_flowers(win.seat_wind)),
+        "own flowers": len(held & own_flowers(win.seat_wind)),
         "full flower group": sum(held >= group for group in FLOWER_GROUPS),
         "animals": animals + (animals == len(ANIMALS)),
     }
@@ -258,6 +258,6 @@ def bonus_payment(
     `dealt` means the set was there before any tile was replaced: pairs then pay double.
     """
     pair = PAIR_PAYMENT * (2 if dealt else 1)
-    payments = [(tiles, pair) for tiles in (*ANIMAL_PAIRS, _own_flowers(seat_wind))]
+    payments = [(tiles, pair) for tiles in (*ANIMAL_PAIRS, own_flowers(seat_wind))]
     payments += [(tiles, FULL_SET_PAYMENT) for tiles in (frozenset(ANIMALS), *FLOWER_GROUPS)]
     return sum(pay for tiles, pay in payments if set(after) >= tiles and not set(before) >= tiles)

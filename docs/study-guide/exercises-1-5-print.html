@@ -57,7 +57,7 @@
   .num { font-variant-numeric: tabular-nums; }
   table.compact { font-size: 8.2pt; }
   table.compact td, table.compact th { padding: 1px 6px; }
-  .check .box { padding: 4px 12px; margin: 5px 0; font-size: 9.2pt; }
+  .check .box { padding: 3px 12px; margin: 3px 0; font-size: 9pt; }
   .t { display: inline-block; border: 1px solid #999; border-radius: 4px; padding: 1px 5px; margin: 1px;
        background: #fff; font-weight: 600; font-size: 9pt; }
   .set { display: inline-block; border: 2px solid var(--s3); border-radius: 7px; padding: 2px 3px; margin: 2px; }
@@ -1107,6 +1107,41 @@
   same seat. Those have their own tests. A rule we misread could also be wrong on both sides.</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>What the AI sees, and how it plays</h2>
+  <p>An AI only understands numbers. <b>PettingZoo</b> is like the host of a game night: it says whose turn it is, what
+  they can see and what they may do. It knows no Mahjong rules.</p>
+  <div class="flow">
+    <div class="step">Our game<br>(the rules)</div><div class="arrow">→</div>
+    <div class="step">The host<br>(PettingZoo)</div><div class="arrow">→</div>
+    <div class="step">The AI<br>picks a number</div><div class="arrow">→</div>
+    <div class="step">The game<br>plays that move</div>
+  </div>
+  <h3>Only what you could see yourself</h3>
+  <p>You hold <span class="set "><span class="t">4b</span><span class="t">6b</span></span> and the player before you throws <span class="t">5b</span>. The AI gets a grid: one column
+  per tile, one row per fact. There are 40 rows; here are three.</p>
+  <table>
+    <tr><th style="width:34%">Row</th><th>1b</th><th>2b</th><th>3b</th><th>4b</th><th>5b</th><th>6b</th><th>7b</th></tr>
+    <tr><td>My hand</td><td>0</td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td><b>1</b></td><td>0</td></tr>
+    <tr><td>Just thrown by the player before me</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td>0</td></tr>
+    <tr><td>That player's discards</td><td>0</td><td><b>1</b></td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td>0</td></tr>
+  </table>
+  <h3>74 numbered moves</h3>
+  <table>
+    <tr><th style="width:34%">Numbers</th><th>Move</th></tr>
+    <tr><td>0 to 33</td><td>Discard that tile</td></tr>
+    <tr><td>34 to 67</td><td>Kong that tile</td></tr>
+    <tr><td>68, 69, 70</td><td>Chow, with the thrown tile as the low, middle or high one</td></tr>
+    <tr><td>71, 72, 73</td><td>Pong, win, pass</td></tr>
+  </table>
+  <p>Here only 69 (chow, middle) and 73 (pass) are switched on. The mask blocks the rest.</p>
+  <div class="key"><b>No peeking:</b> a test swaps every tile you can't see. The grid and your legal moves must stay the
+  same. An AI that trained with hidden tiles would fail in a real game.</div>
+  <div class="mj"><b>The reward</b> is money won or lost since your last decision. Flowers and animals paid during the deal
+  don't count, because nobody has decided anything yet.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -1153,7 +1188,7 @@
     <tr><td><b>Seed</b></td><td>Fixes the luck of a run, like the order of the wall shuffle.</td></tr>
     <tr><td><b>Self-play</b></td><td>The opponent is a copy of the agent, so it improves as the agent does.</td></tr>
     <tr><td><b>Shanten</b></td><td>How far a hand is from winning: −1 is a win, 0 is ready.</td></tr>
-    <tr><td><b>State</b></td><td>What the agent can see: hand, discards, melds.</td></tr>
+    <tr><td><b>State</b></td><td>Everything, hidden tiles too. An <b>observation</b> is only what one player can see.</td></tr>
     <tr><td><b>Surprise (TD error, δ)</b></td><td>What one move gave, minus what was expected.</td></tr>
     <tr><td><b>Target network</b></td><td>A frozen copy that writes the answer key, so it doesn't move with every lesson.</td></tr>
     <tr><td><b>TD target</b></td><td>The answer key: reward now + γ × best price next turn.</td></tr>
@@ -1225,8 +1260,11 @@
   <div class="box"><b>15.</b> Bala can chow a tile and Siti can pong it. Bala is asked first. Who gets it?<br>
   <span class="muted">Answer: Siti, if she says pong. The referee waits for both answers, and pong beats chow.</span></div>
 
+  <div class="box"><b>16.</b> Our game wrongly lets you chow from the player opposite. Does PettingZoo's checker notice?<br>
+  <span class="muted">Answer: no. It checks the format, not the rules. Our own tests have to catch that.</span></div>
+
   <p class="muted" style="margin-top:18px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-24), ADRs 0004–0024, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-24), ADRs 0004–0025, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

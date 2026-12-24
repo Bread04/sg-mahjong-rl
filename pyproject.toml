@@ -29,6 +29,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pre-commit>=3.8",
+    "pettingzoo>=1.24",
 ]
 
 # CUDA build of torch for the RTX 4070 SUPER (Windows/Linux). CI never installs the rl extra.

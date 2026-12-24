@@ -4,7 +4,8 @@
 A reinforcement-learning agent for **Singapore Mahjong**, built from first principles:
 a fast multi-agent environment, a self-play PPO agent, and a statistically rigorous evaluation harness.
 
-> Status: **Phase 1: the Mahjong rules engine**, just starting. Phase 0 (RL fundamentals) is done, with
+> Status: **Phase 1**: the rules engine and the environment are built. Next is Phase 2, simple players
+> and a fair way to compare them. Phase 0 (RL fundamentals) is done, with
 > one target accepted as missed: DQN solved 2 of 3 seeds
 > ([ADR 0008](docs/decisions/0008-exercise-3-result-accepted.md)). See [`docs/roadmap.md`](docs/roadmap.md).
 >
