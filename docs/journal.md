@@ -367,3 +367,21 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 **My explain-back:** skipped, my choice.
 
 **Next:** `game.py`: turns, chow, pong, kong and winning.
+
+## 2026-12-24: The referee, `game.py`
+**Question / hypothesis:** How does the computer run a whole hand, and tell the AI what it may do?
+**What I did:** Chose money as the only reward for now, with shaping as a Phase 4 test (ADR 0021), and how a hand is played (ADR 0022). Branch `phase-1-game`, tests first. Claude wrote the code.
+**Result:** 38 new tests pass. To check the tests, Claude broke 18 rules in a rough draft, one at a time: 17 were caught, and one test was strengthened to catch the last. A one-off script (not committed) played 2,111 hands on `game.py` and the draft: 15 differed, all after the last playable tile was drawn, where the draft still used v1's looser rule. Claude wrote both, so they could share a mistake; the v1 comparison is still to come. Speed: about 124,000 hands an hour with random players, on one process.
+
+**Summary (Claude's summary for me to edit):**
+- The game stops at every decision. `legal_actions()` lists the allowed moves, which will become the action mask, and `step()` plays one.
+- Everyone who can use a discard answers before anyone gets it. A win beats a pong or kong, which beats a chow.
+- If I pass on a tile or discard it, I can't win or pong with that tile from someone else until my next turn.
+
+**My decision:** winning on the last playable tile earns the extra point even when someone discards it. The PDF doesn't cover that case.
+
+**My explain-back:** skipped, my choice.
+
+**Not done yet:** a dangerous discard still pays the normal way, so no training on this yet.
+
+**Next:** dangerous discards, where one player pays for everyone.
