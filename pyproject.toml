@@ -68,3 +68,10 @@ markers = [
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
+
+# CI has no PyTorch, so there its classes look untyped
+[[tool.mypy.overrides]]
+module = "sgmj.rl.*"
+disallow_subclassing_any = false
+warn_return_any = false
+disallow_untyped_calls = false
