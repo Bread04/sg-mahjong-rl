@@ -46,9 +46,11 @@ def test_collect_saves_every_hand_once(tmp_path) -> None:
     assert np.array_equal(moves, np.concatenate([play_hand(s, bump=0.05)[2] for s in range(5)]))
 
 
-def test_evaluation_deals_are_never_collected(tmp_path) -> None:
+def test_evaluation_deals_are_never_collected(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("sgmj.rl.collect.FIRST_EVALUATION_SEED", 2)
+    collect(tmp_path / "allowed", hands=2)
     with pytest.raises(ValueError, match="evaluation"):
-        collect(tmp_path, hands=1_000_001)
+        collect(tmp_path / "refused", hands=3)
 
 
 def test_held_out_hands_are_whole_and_last() -> None:

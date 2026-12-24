@@ -67,7 +67,8 @@ def test_it_memorises_a_few_hands_but_saves_the_version_best_on_new_ones(data, t
         return agreement(net, *(torch.from_numpy(shard[k][rows]) for k in ("grid", "mask", "move")))
 
     assert share(last, ~new) > 0.95
-    assert share(best, new) >= share(last, new)
+    assert share(last, new) < 0.8  # it never trained on these
+    assert share(best, new) > share(last, new)
 
 
 def test_a_saved_network_plays_legal_repeatable_hands(tmp_path) -> None:
