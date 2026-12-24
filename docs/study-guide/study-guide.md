@@ -1484,8 +1484,8 @@ force a random move, and greedy plays on from the mess. The saved answer is alwa
 ### 15.4 ResNet: keep it, and add to it
 
 ```python
-x = layer(x)        # ordinary: replace what you had
-x = x + layer(x)    # ResNet: keep it, and add to it
+x = layer(x)  # ordinary: replace what you had
+x = x + layer(x)  # ResNet: keep it, and add to it
 ```
 
 The shortcut helps the hand's information reach the last layer, and helps corrections travel back to the first. If we
