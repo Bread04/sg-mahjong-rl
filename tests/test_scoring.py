@@ -238,6 +238,7 @@ def pongs(*tiles: int) -> tuple[Meld, ...]:
         (shown([WH, WH, 0, 1, 2, 19, 20, 21], WH, *pongs(R, G)), True),  # as the pair
         (shown([WH, WH, WH, 0, 1, 2, 4, 4], 0, *pongs(R, G)), False),  # the dragon was hidden
         (shown([0, 1, 2, 4, 4], 0, *pongs(R, G, WH)), True),  # a limit hand is on the table
+        (shown([4, 4], 4, *(Meld("kong", t) for t in (0, 10, 20, W))), True),  # four kongs
         (shown([N, N, 0, 1, 2], N, *pongs(E, S, W)), True),
         (shown([4, 4, 0, 1, 2], 0, *pongs(W, N, S)), False),
         # One suit: 3 sets showing, and the whole hand must match

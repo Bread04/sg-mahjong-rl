@@ -478,8 +478,8 @@ def test_a_hand_that_is_not_clearly_big_is_paid_the_normal_way() -> None:
 
 
 def test_everyone_pays_a_self_drawn_win_however_big_it_looks() -> None:
-    game = showing_two_dragon_sets("1c Wh")
-    discard(game, "1c")
+    game = showing_two_dragon_sets("2c Wh")
+    discard(game, "2c")
     game.step(WIN)
     assert game.money == [-32, 96, -32, -32]
 
@@ -511,14 +511,14 @@ def test_a_fresh_winning_tile_near_the_end(left: int, pays_for_all: bool) -> Non
 def test_what_makes_a_tile_fresh(claim: Action | None, is_fresh: bool) -> None:
     # Seat 0 throws a 4k early: nobody takes it, or seat 1 pongs or chows it.
     hands = {1: "44k 56k 9c", 3: READY_EAST}
-    game = started(hands, draws="4k", last="4k 8c 8c")
+    left = 2 if claim is None else 1  # a claim shifts the turns, and seat 3 mustn't draw the 4k
+    game = started(hands, draws="4k", last="4k 8c 8c"[: 2 + 3 * left])
     if claim is None:
         discard(game, "4k")
     else:
         discard(game, "4k", {1: claim})
         discard(game, "9c")
-    thrower = draw_until(game, 2)
-    assert thrower != 3
+    thrower = draw_until(game, left)
     discard(game, "4k", {3: WIN})
     expected = [0 if is_fresh else -1] * 4
     expected[3], expected[thrower] = 4, -4 if is_fresh else -2
