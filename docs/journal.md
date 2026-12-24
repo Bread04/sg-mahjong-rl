@@ -456,6 +456,9 @@ Any AI trained on that game loop learned a different game.
 
 **My answer before starting:** is $30 over 10 hands enough? "no because 10 hands could just be luck".
 
-**My explain-back:** to do before merging.
+**My explain-back:**
+- Why every deal is played from all four seats: "to ensure that the seat position is not a variable affecting the results".
+- Is an AI with +$1 and a range of −$0.50 to $2.50 better? I first compared it with greedy's $7.88, but that was against random players. Zero is inside the range, so we can't tell yet.
+- +$2 (−$1 to $5) or +$1 ($0.60 to $1.40), which is shown to beat greedy? The second, "because the rewards are all in the positive range". The range says how sure we are, the average says how big the lead is.
 
 **Next:** Phase 3: teach a network by copying.
