@@ -17,6 +17,7 @@ beginners covers Exercises 1–5 and Phases 1–2 so far: [`exercises-1-5.pdf`](
 - [Part 11: Phase 1, checking against v1](#part-11-phase-1-checking-against-v1)
 - [Part 12: Phase 1, what the AI sees](#part-12-phase-1-what-the-ai-sees)
 - [Part 13: Phase 2, better or just lucky?](#part-13-phase-2-better-or-just-lucky)
+- [Part 14: Copy first, then self-play](#part-14-copy-first-then-self-play)
 
 ---
 
@@ -1393,4 +1394,57 @@ The four hands use the same tiles, so they are related. Counting them separately
 
 Everyone plays the same way, so all four hands are the same hand. Added over the four seats, one player's win is
 the others' loss. Any other answer means the test favours a seat.
+</details>
+
+---
+
+## Part 14: Copy first, then self-play
+
+### 14.1 The plan
+
+```
+   Phase 3: COPY                          Phase 4: SELF-PLAY
+   greedy plays, the network    ──►       the network plays copies of itself
+   learns to make the same moves          and learns from money won and lost
+```
+
+Copying is a head start. Learning to be better than the teacher comes from self-play.
+
+### 14.2 Isn't greedy a bad teacher?
+
+It has a real weakness: it never defends, and a copy learns its teacher's bad habits too. We use it anyway:
+
+- The teacher only has to show how to finish a hand. An untrained network finished 10 of 200.
+- In self-play, throwing the winning tile costs money. That is where defence should come from.
+- If self-play doesn't teach it, we can still add defence to the teacher later.
+
+### 14.3 How other game AIs did it
+
+| AI | Started by | Then |
+|---|---|---|
+| AlphaGo | copying human games | self-play |
+| AlphaGo Zero, AlphaZero | nothing but the rules | self-play |
+| AlphaStar | copying human games | a league of varied opponents |
+| Suphx (Mahjong) | copying strong human players | self-play |
+| Ours | copying greedy | self-play |
+
+We don't start from nothing like AlphaZero because it used thousands of special chips, and because hidden tiles make
+looking ahead much harder in Mahjong than in Go.
+
+### 14.4 How we'll know it learned to defend
+
+Compare how often it throws the winning tile before and after self-play. Check the win rate too: a player that never
+tries to win also throws fewer winning tiles.
+
+### 14.5 Self-check
+
+<details><summary>1. The network copies greedy perfectly. Does it defend?</summary>
+
+No. It copies the weakness as well. It needs self-play, or a better teacher, to learn that.
+</details>
+
+<details><summary>2. After self-play it throws the winning tile half as often, but it also wins half as often. Did it learn
+to defend well?</summary>
+
+Not clearly. It may just be giving up on hands. Money per hand, with its range, settles it.
 </details>

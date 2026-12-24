@@ -462,3 +462,18 @@ Any AI trained on that game loop learned a different game.
 - +$2 (−$1 to $5) or +$1 ($0.60 to $1.40), which is shown to beat greedy? The second, "because the rewards are all in the positive range". The range says how sure we are, the average says how big the lead is.
 
 **Next:** Phase 3: teach a network by copying.
+
+## 2026-12-24: Copy first, then self-play
+**Question / hypothesis:** Greedy only attacks. Isn't it a bad teacher? And aren't we training by self-play, like AlphaGo?
+**What I did:** Talked through the plan for Phases 3 and 4. No code.
+
+**What I pointed out:** "isnt greedy a bad teacher since it does not defend and only attacks". Yes: a copy learns its teacher's bad habits. With four greedy players, 303 of 400 hands ended with somebody throwing the winning tile.
+
+**Summary (Claude's summary for me to edit):**
+- Copying is only the head start. Self-play in Phase 4 is where the AI should get better than its teacher.
+- The first AlphaGo, AlphaStar and Suphx also copied first. AlphaZero started from nothing, with far more computing power.
+- Throwing the winning tile costs money, so self-play should teach defence. We'll check how often it happens before and after.
+
+**My decision:** keep plain greedy as the teacher. Add hand-written defence only if self-play doesn't teach it.
+
+**Next:** Phase 3: approve the decisions, then build the copying network.
