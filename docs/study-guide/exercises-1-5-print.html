@@ -1233,6 +1233,35 @@
   somebody threw the winning tile. A trained AI has room to do better.</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phases 3 and 4: the plan</div>
+  <h2>Copy first, then play yourself</h2>
+  <div class="flow">
+    <div class="step"><b>Phase 3: copy</b><br>The network learns to make<br>the same moves as greedy</div><div class="arrow">→</div>
+    <div class="step"><b>Phase 4: self-play</b><br>It plays copies of itself and<br>learns from money won and lost</div>
+  </div>
+  <p>Copying is a head start. Getting better than the teacher comes from self-play.</p>
+  <h3>Isn't greedy a bad teacher?</h3>
+  <p>It has a real weakness: it only attacks and never defends. A copy learns its teacher's bad habits too. We use it anyway:</p>
+  <table>
+    <tr><td style="width:34%"><b>It teaches the basics</b></td><td>An untrained network finished only 10 of 200 hands, so it has little to learn from.</td></tr>
+    <tr><td><b>Self-play can teach defence</b></td><td>Throwing the winning tile costs money, and the AI fears what it pays for.</td></tr>
+    <tr><td><b>We have a backup</b></td><td>If self-play doesn't teach it, we can add some defence to the teacher.</td></tr>
+  </table>
+  <h3>How other game AIs did it</h3>
+  <table>
+    <tr><th style="width:34%">AI</th><th>Started by</th><th>Then</th></tr>
+    <tr><td>AlphaGo</td><td>copying human games</td><td>self-play</td></tr>
+    <tr><td>AlphaZero</td><td>nothing but the rules</td><td>self-play</td></tr>
+    <tr><td>Suphx (Mahjong)</td><td>copying strong human players</td><td>self-play</td></tr>
+    <tr><td><b>Ours</b></td><td>copying greedy</td><td>self-play</td></tr>
+  </table>
+  <p class="muted">AlphaZero used thousands of special chips. We have one graphics card, and in Mahjong most tiles are hidden, which
+  makes looking ahead much harder than in Go.</p>
+  <div class="key"><b>Did it learn to defend?</b> Compare how often it throws the winning tile before and after self-play. Check
+  its money too: a player that never tries to win also throws fewer winning tiles.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
