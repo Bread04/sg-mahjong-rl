@@ -422,3 +422,19 @@ Any AI trained on that game loop learned a different game.
 **My explain-back:** skipped, my choice.
 
 **Next:** the PettingZoo environment: what the AI sees, its numbered actions and the mask.
+
+## 2026-12-24: What the AI sees
+**Question / hypothesis:** How does an AI play our game when it only understands numbers?
+**What I did:** Merged the v1 comparison (PR #24). Learned what PettingZoo does, then approved ADR 0025: 74 actions, a 40 by 34 grid, discard counts, one hand per episode, and PettingZoo in CI. Branch `phase-1-environment`, tests first. Claude wrote the code.
+**Result:** 316 tests pass, 72 of them new. PettingZoo's own checker passes. Claude planted 21 bugs, one at a time: the first tests missed 4, so tests were added until all 21 were caught. Speed: about 580,000 hands an hour with random players on 12 processes. The target was 100,000.
+
+**Summary (Claude's summary for me to edit):**
+- PettingZoo is like the host of a game night: it says whose turn it is, what they see and what they may do. It knows no rules.
+- The AI sees only what I would see from that seat. A test swaps all the hidden tiles and checks that nothing changes.
+- Money paid during the deal is not a reward, because nobody has decided anything yet.
+
+**Left out for now:** the order of discards, which tile was just drawn, and tiles I missed (the mask blocks those).
+
+**My explain-back:** to do before merging.
+
+**Next:** Phase 2: a random player, a greedy player, and a fair way to compare them.

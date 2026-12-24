@@ -15,6 +15,7 @@ beginners covers Exercises 1–5 and Phase 1 so far: [`exercises-1-5.pdf`](exerc
 - [Part 9: Phase 1, the referee](#part-9-phase-1-the-referee)
 - [Part 10: Phase 1, dangerous discards](#part-10-phase-1-dangerous-discards)
 - [Part 11: Phase 1, checking against v1](#part-11-phase-1-checking-against-v1)
+- [Part 12: Phase 1, what the AI sees](#part-12-phase-1-what-the-ai-sees)
 
 ---
 
@@ -57,7 +58,8 @@ Each term has a plain meaning, a Mahjong example, and where you met it (Ex = exe
 |---|---|---|---|
 | **Agent** | The player we're training | Our computer Mahjong player | Ex 2 |
 | **Environment (env)** | The game the agent plays in | The table, the wall, the other three players | Ex 2 |
-| **State / observation** | What the agent can see right now | Your hand, the discards, the melds on the table | Ex 2 |
+| **State** | Everything in the game, hidden parts too | All four hands and the wall | Ex 2 |
+| **Observation** | What the agent can see right now | Your hand, the discards, the melds on the table | Ex 2 |
 | **Action** | One choice the agent can make | Discard 🀄, pung, chow, declare a win | Ex 2 |
 | **Reward** | Points the game hands back after an action | +8 for a win, −8 for paying out | Ex 1 |
 | **Step** | One action and the game's response | One discard | Ex 1 |
@@ -1198,4 +1200,100 @@ To check the checker. If it can't notice a bug we know about, "0 unexplained" me
 <details><summary>3. Why does it matter for the AI that v1 drew a tile after every claim?</summary>
 
 The AI learns whatever game it plays. Free tiles make claiming look much better than it really is.
+</details>
+
+---
+
+## Part 12: Phase 1, what the AI sees
+
+`obs.py` turns the table into numbers, and `pz_env.py` lets AI code play. The choices are in
+[ADR 0025](../decisions/0025-the-environment.md).
+
+### 12.1 A host between the game and the AI
+
+```
+   game.py                pz_env.py                    AI code
+   the rules              the host (PettingZoo)        picks a move
+
+   "South may chow   ──►  whose turn: player_1    ──►  sees the grid,
+    or pass"              grid, mask, reward           picks 69
+   plays the chow    ◄──  69 = chow, middle       ◄──
+```
+
+PettingZoo is a standard way for a game and its players to talk. It knows no Mahjong and trains nothing.
+
+### 12.2 State and observation
+
+The **state** is everything: four hands and the wall. The **observation** is what one player can see. Mahjong is
+**partially observable**: you must act without seeing it all.
+
+| Mistake | What happens |
+|---|---|
+| Show too little | v1 hid the discards and sets, so its AI played blind |
+| Show too much | the AI learns to use hidden tiles, then fails in a real game |
+
+The leak test swaps every tile you can't see. Your grid and your legal moves must not change.
+
+### 12.3 The grid: 40 rows, 34 columns
+
+You are South with 4b 6b, and East has just thrown 5b:
+
+```
+                     1b 2b 3b 4b 5b 6b 7b ...
+my hand               0  0  0  1  0  1  0
+thrown by previous    0  0  0  0  1  0  0     ← East plays just before you
+East's discards       0  1  0  0  1  0  0
+```
+
+Seats are relative: me, next, opposite, previous. So the AI learns one view of the table, not four.
+
+### 12.4 74 numbered moves
+
+| Numbers | Move |
+|---|---|
+| 0–33 | discard that tile |
+| 34–67 | kong that tile |
+| 68, 69, 70 | chow, with the offered tile as the low, middle or high one |
+| 71, 72, 73 | pong, win, pass |
+
+With 4b 6b and 5b on offer, only 69 (chow, middle) and 73 (pass) are on in the mask.
+
+### 12.5 The reward
+
+Money won or lost since your last decision (ADR 0021). Every player gets a reward, not only the one who moved.
+
+Flowers and animals can pay during the deal. Nobody chose anything yet, so that money is not a reward.
+
+### 12.6 The code, mapped
+
+| Code | What it does |
+|---|---|
+| `observe` (`obs.py`) | fills the grid for one seat |
+| `Game.offer` | the tile somebody still has to answer about |
+| `action_number` (`pz_env.py`) | turns a move into its number |
+| `MahjongEnv.reset` | the seed picks the wall, dealer and round wind |
+| `MahjongEnv.step` | plays a number, then hands out the money |
+
+### 12.7 What the checks showed
+
+- PettingZoo's own checker passes, and now runs on every PR.
+- We planted 21 bugs, one at a time. The first tests missed 4, so we added tests until all 21 were caught.
+- Speed: about 580,000 hands an hour with random players on 12 processes. The target was 100,000.
+
+### 12.8 Self-check
+
+<details><summary>1. Our game wrongly lets you chow from the player opposite. Does PettingZoo's checker notice?</summary>
+
+No. It checks the format, not the rules. Our own tests and the v1 comparison cover the rules.
+</details>
+
+<details><summary>2. You are deciding whether to pong. Another player has already secretly answered "win". Should your
+grid show it?</summary>
+
+No. At a real table you wouldn't know. An AI that trained with that hint would rely on it.
+</details>
+
+<details><summary>3. Why does the loser get a reward when they didn't move?</summary>
+
+Otherwise they never learn that they lost.
 </details>
