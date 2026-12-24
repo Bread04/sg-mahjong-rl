@@ -581,3 +581,18 @@ def test_random_games_end_with_every_tile_and_dollar_accounted_for(seed: int, de
     for action in history:
         replay.step(action)
     assert replay.payments == game.payments
+
+
+def test_who_threw_the_winning_tile() -> None:
+    game = started({1: READY_EAST}, draws="1k")
+    assert game.thrower is None
+    discard(game, "1k", {1: WIN})
+    assert (game.winner, game.thrower) == (1, 0)
+
+    robbed = about_to_add_a_kong()
+    answer(robbed, {3: WIN})
+    assert robbed.thrower == 2  # a robbed kong counts as a throw (ADR 0023)
+
+    zimo = started({0: READY_EAST}, draws="1k")
+    zimo.step(WIN)
+    assert (zimo.winner, zimo.thrower) == (0, None)
