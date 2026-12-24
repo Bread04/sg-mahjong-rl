@@ -10,6 +10,7 @@ from sgmj.env.scoring import (
     bonus_payment,
     collect_from_all,
     score,
+    shows_big_hand,
     total_points,
     win_payments,
 )
@@ -211,3 +212,48 @@ def test_collecting_is_zero_sum(seat: int, amount: int) -> None:
 def test_the_suit_does_not_matter(shift: int) -> None:
     tiles = [(t + shift) % 27 for t in SEQUENCES]
     assert score(win(tiles, (21 + shift) % 27)) == {"sequence hand": 4}
+
+
+def shown(hidden: list[int], winning_tile: int, *melds: Meld, **kwargs: Any) -> bool:
+    return shows_big_hand(win(hidden, winning_tile, melds=melds, **kwargs))
+
+
+def pongs(*tiles: int) -> tuple[Meld, ...]:
+    return tuple(Meld("pong", t) for t in tiles)
+
+
+@pytest.mark.parametrize(
+    ("case", "big"),
+    [
+        # Certain points: 4 is enough. `win` is South in the East round.
+        (shown([0, 1, 2, 19, 20, 21, 4, 4], 0, *pongs(R, S), bonus=(36, 37)), True),
+        (shown([0, 1, 2, 19, 20, 21, 4, 4], 0, *pongs(R, S), bonus=(36,)), False),
+        (shown([0, 1, 2, 19, 20, 21, 4, 4], 0, *pongs(R, W), bonus=(36, 37)), False),  # W: nothing
+        (shown(PLAIN, 0, bonus=(CAT, RAT, ROOSTER, CENTIPEDE)), True),
+        (shown(PLAIN, 0, bonus=(36, CAT)), False),
+        # A dragon set still hidden in the hand isn't showing
+        (shown([R, R, R, 0, 1, 2, 19, 20, 21, 4, 4], 0, *pongs(S), bonus=(36, 37)), False),
+        # Dragons and winds
+        (shown([WH, WH, WH, 0, 1, 2, 4, 4], WH, *pongs(R, G)), True),
+        (shown([WH, WH, 0, 1, 2, 19, 20, 21], WH, *pongs(R, G)), True),  # as the pair
+        (shown([WH, WH, WH, 0, 1, 2, 4, 4], 0, *pongs(R, G)), False),  # the dragon was hidden
+        (shown([0, 1, 2, 4, 4], 0, *pongs(R, G, WH)), True),  # a limit hand is on the table
+        (shown([N, N, 0, 1, 2], N, *pongs(E, S, W)), True),
+        (shown([4, 4, 0, 1, 2], 0, *pongs(W, N, S)), False),
+        # One suit: 3 sets showing, and the whole hand must match
+        (shown([1, 2, 3, 4, 4], 1, *pongs(0, 6, 8)), True),
+        (shown([1, 2, 3, W, W], 1, *pongs(0, 6, 8)), False),  # only a half flush
+        (shown([1, 2, 3, 3, 4, 5, 4, 4], 1, *pongs(0, 8)), False),  # only 2 sets showing
+        # All honors, all green, all 1s and 9s
+        (shown([G, G, G, R, R], R, *pongs(E, W, N)), True),
+        (shown([1, 2, 3, 7, 7], 1, *pongs(5, G), Meld("chow", 1)), True),
+        (shown([8, 8, 8, 9, 9], 9, *pongs(0, 17, 26)), True),
+        (shown([8, 8, 8, W, W], 8, *pongs(0, 17, 26)), False),
+    ],
+)
+def test_when_the_table_clearly_shows_a_big_hand(case: bool, big: bool) -> None:
+    assert case is big
+
+
+def test_one_player_can_pay_for_everyone() -> None:
+    assert win_payments(3, winner=1, discarder=0, pays_for_all=True) == [-16, 16, 0, 0]
