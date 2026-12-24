@@ -72,6 +72,7 @@ class Game:
         self.turn = 0
         self.done = False
         self.winner: int | None = None
+        self.thrower: int | None = None  # who gave the winning tile away, if anyone
         self.receipt: Receipt = {}
 
         self._seat = dealer  # whose turn it is
@@ -269,6 +270,7 @@ class Game:
             else:
                 self.hands[giver][tile] -= 1
             self.hands[winner][tile] += 1
+            self.thrower = giver
             self._finish(winner, wins[winner], money)
             return
 
