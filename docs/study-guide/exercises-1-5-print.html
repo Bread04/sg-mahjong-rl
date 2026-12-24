@@ -55,7 +55,7 @@
   .cover { display: flex; flex-direction: column; justify-content: center; min-height: 250mm; }
   .big-q { font-size: 13pt; margin: 4px 0; }
   .num { font-variant-numeric: tabular-nums; }
-  table.compact { font-size: 8.2pt; }
+  table.compact { font-size: 8pt; }
   table.compact td, table.compact th { padding: 1px 6px; }
   .check .box { padding: 3px 12px; margin: 3px 0; font-size: 9pt; }
   .t { display: inline-block; border: 1px solid #999; border-radius: 4px; padding: 1px 5px; margin: 1px;
@@ -1138,8 +1138,68 @@
   <p>Here only 69 (chow, middle) and 73 (pass) are switched on. The mask blocks the rest.</p>
   <div class="key"><b>No peeking:</b> a test swaps every tile you can't see. The grid and your legal moves must stay the
   same. An AI that trained with hidden tiles would fail in a real game.</div>
+  <h3>Secret answers stay secret</h3>
+  <p>Ali throws <span class="t">5b</span>. Mei can win with it, and you can pong it. The computer asks one player at a time:</p>
+  <table>
+    <tr><td style="width:34%"><b>1. Asks Mei</b></td><td>"I win!" The computer keeps this secret.</td></tr>
+    <tr><td><b>2. Asks you</b></td><td>You aren't told that Mei answered. At a real table you wouldn't know.</td></tr>
+    <tr><td><b>3. Reveals both</b></td><td>A win beats a pong, so Mei gets the tile.</td></tr>
+  </table>
   <div class="mj"><b>The reward</b> is money won or lost since your last decision. Flowers and animals paid during the deal
-  don't count, because nobody has decided anything yet.</div>
+  don't count, because nobody has decided anything yet. Every player gets a reward, not only the one who moved: otherwise
+  whoever throws the winning tile is never punished, and keeps throwing them.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (continued)</div>
+  <h2>A first look at a neural network playing</h2>
+  <p>To see the environment working, we gave a small neural network all four seats. It reads the grid and gives every
+  legal move a chance, then plays its favourite.</p>
+  <h3>Before and after 35 seconds of practice</h3>
+  <p>Hands that somebody won, out of 200 new ones. The rest were draws.</p>
+  <table>
+    <tr><td style="width:30%">Untrained</td><td><span style="display:inline-block;height:11px;border-radius:3px;background:#f47230;width:4.5%"></span></td><td style="width:20%"><b>10 of 200</b></td></tr>
+    <tr><td style="width:30%">After practice</td><td><span style="display:inline-block;height:11px;border-radius:3px;background:#257de0;width:71.55%"></span></td><td style="width:20%"><b>159 of 200</b></td></tr>
+  </table>
+  <p>Untrained, it gives most moves nearly the same chance. After practice it usually has a clear favourite.</p>
+  <h3>How it practised: copying</h3>
+  <div class="flow">
+    <div class="step">A simple rule-based<br>player plays</div><div class="arrow">→</div>
+    <div class="step">Save the grid<br>and its move</div><div class="arrow">→</div>
+    <div class="step">The network guesses<br>the move</div><div class="arrow">→</div>
+    <div class="step">Adjust it<br>when it's wrong</div>
+  </div>
+  <p>This is <b>behaviour cloning</b>. It copied about 218,000 moves. On hands it had never seen, it chose the same move as
+  its teacher 93% of the time.</p>
+  <div class="mj"><b>This isn't reinforcement learning yet.</b> It never learned from winning or losing money. Its teacher
+  ignored what opponents were collecting, so the copy never learned to defend either. This was a quick throwaway demo, not
+  a proper test.</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Part 9 · Phase 1 (finished)</div>
+  <h2>Phase 1 is done, and what comes next</h2>
+  <table>
+    <tr><th style="width:55%">What Phase 1 needed</th><th>Result</th></tr>
+    <tr><td>Every difference from the old engine explained</td><td>10,000 hands, <b class="ok">0 unexplained</b></td></tr>
+    <tr><td>Rules that must always hold are tested</td><td>Checked on every pull request</td></tr>
+    <tr><td>At least 100,000 hands an hour</td><td>About 580,000, with random players</td></tr>
+  </table>
+  <h3>Phase 2: is this player actually better?</h3>
+  <p>Mahjong has a lot of luck. A bad player can beat a good one over a few hands, so "it won last night" proves nothing.
+  Phase 2 builds a fair test.</p>
+  <table>
+    <tr><th style="width:30%">Piece</th><th>What it does</th></tr>
+    <tr><td><b>Two simple players</b></td><td>One plays randomly. One is greedy: it always tries to get closer to winning.</td></tr>
+    <tr><td><b>Duplicate play</b></td><td>Deal the same tiles again with the players in other seats, so better tiles help nobody.</td></tr>
+    <tr><td><b>Confidence interval</b></td><td>Report a range: "wins $2 a hand, give or take $0.50" (made-up numbers).</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card"><h4>$2, give or take $0.50</h4>From $1.50 to $2.50. All above zero, so it's probably really better.</div>
+    <div class="card"><h4>$2, give or take $3</h4>From −$1 to $5. Zero is inside, so it could just be luck. Play more hands.</div>
+  </div>
+  <div class="key"><b>Why this comes before training:</b> without a fair test, we couldn't tell whether the AI was improving
+  or just getting lucky.</div>
 </section>
 
 <!-- ============================== 7. GLOSSARY ============================== -->
@@ -1154,6 +1214,7 @@
     <tr><td><b>Agent</b></td><td>The player being trained.</td></tr>
     <tr><td><b>Ablation</b></td><td>Removing one part to see what it was for.</td></tr>
     <tr><td><b>Baseline</b></td><td>The "usual" score that results are compared against (Ex 2).</td></tr>
+    <tr><td><b>Behaviour cloning</b></td><td>Learning by copying another player's moves, before any reinforcement learning.</td></tr>
     <tr><td><b>Bootstrapping</b></td><td>Using your own guess as part of the answer ("the rest of this hand is worth about +4").</td></tr>
     <tr><td><b>Clip</b></td><td>PPO's speed limit: a move's chance stops being pushed after changing about 20% in one study session.</td></tr>
     <tr><td><b>Common random numbers</b></td><td>Comparing players on the same wall, so luck counts less.</td></tr>
