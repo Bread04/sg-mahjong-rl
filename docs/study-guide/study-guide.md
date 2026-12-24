@@ -1280,7 +1280,19 @@ Flowers and animals can pay during the deal. Nobody chose anything yet, so that 
 - We planted 21 bugs, one at a time. The first tests missed 4, so we added tests until all 21 were caught.
 - Speed: about 580,000 hands an hour with random players on 12 processes. The target was 100,000.
 
-### 12.8 Self-check
+### 12.8 A first look at a network playing
+
+A throwaway demo, not kept in this repo: one small network played all four seats.
+
+| | Untrained | After 35 seconds of practice |
+|---|---|---|
+| Hands somebody won, out of 200 | 10 | 159 |
+
+It practised by **behaviour cloning**: copying about 218,000 moves from a simple rule-based player. On hands it had
+never seen, it chose the same move 93% of the time. It has done no reinforcement learning, and its teacher ignored
+what opponents were collecting. This was a quick look, not a proper evaluation: that is what Phase 2 builds.
+
+### 12.9 Self-check
 
 <details><summary>1. Our game wrongly lets you chow from the player opposite. Does PettingZoo's checker notice?</summary>
 
