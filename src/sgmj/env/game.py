@@ -49,6 +49,15 @@ class Payment:
     turn: int
 
 
+@dataclass(frozen=True)
+class Offer:
+    """A tile the other players may claim: a discard, or one meant for a kong."""
+
+    tile: int
+    giver: int
+    for_kong: bool
+
+
 WIN, PASS = Action("win"), Action("pass")
 
 
@@ -93,6 +102,11 @@ class Game:
     def current(self) -> int:
         """The seat that must decide now."""
         return self._asked[0][0] if self._asked else self._seat
+
+    @property
+    def offer(self) -> Offer | None:
+        """The tile somebody still has to answer about. None on a player's own turn."""
+        return Offer(self._offered, self._seat, self._kong is not None) if self._asked else None
 
     @property
     def money(self) -> list[int]:
