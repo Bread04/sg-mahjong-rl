@@ -44,7 +44,8 @@ The rules PDF is the authority (ADR 0019), but it leaves some cases open.
 ## Readings of the PDF
 
 - **Kongs on your own turn** need a tile you just drew, so not straight after a chow or pong.
-- **Opening wins** end for everyone once a set is claimed, and for each player once they have discarded.
+- **Opening wins** end for each player once they have discarded. Winning on a discard also needs that
+  nobody has claimed a set (corrected by ADR 0023).
 - **Kong on kong:** a flower drawn between the two kongs breaks the chain.
 - **Last tile:** the point counts whether you draw that tile or win on it as a discard. The PDF doesn't
   cover the discard; the owner chose this. Another tile discarded on the last turn doesn't earn it.
