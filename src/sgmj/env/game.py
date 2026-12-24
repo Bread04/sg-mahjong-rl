@@ -61,6 +61,7 @@ class Game:
 
         self._seat = dealer  # whose turn it is
         self._drawn: int | None = None  # None after a chow or pong: then you can only discard
+        self._last_tile: int | None = None  # the last playable tile, once drawn from the front
         self._replacement: Literal["flower", "kong", "kong on kong"] | None = None
         # Tiles each player discarded or passed on since their last turn: no win or pong with those
         self._blocked: list[set[int]] = [set() for _ in range(NUM_SEATS)]
@@ -185,7 +186,7 @@ class Game:
                 melds=tuple(self.melds[seat]),
                 bonus=tuple(self.bonus[seat]),
                 replacement=self._replacement if self_drawn else None,
-                last_tile=self_drawn and self.wall.is_exhausted,
+                last_tile=winning_tile == self._last_tile,
                 robbed_kong=claimed is not None and self._kong is not None,
                 opening=nothing_claimed and not self.discards[seat],
             )
@@ -239,7 +240,10 @@ class Game:
             self.done = True
             return
         self._start_turn(self._from(giver)[1])
-        self._receive(self._seat, self.wall.draw())
+        tile = self.wall.draw()
+        if self.wall.is_exhausted:
+            self._last_tile = tile
+        self._receive(self._seat, tile)
 
     def _start_turn(self, seat: int) -> None:
         self.turn += 1

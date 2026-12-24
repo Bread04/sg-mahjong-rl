@@ -415,6 +415,17 @@ def test_winning_with_the_last_playable_tile() -> None:
     assert game.receipt == points
 
 
+def test_the_last_tile_point_also_counts_when_that_tile_is_discarded() -> None:
+    # Seat 1 is waiting for 1k or 4k, and seat 0 draws the last playable tile.
+    for keep, points in (("4k", {"round wind": 1, "last tile": 1}), ("9b", {"round wind": 1})):
+        game = started({0: "1k", 1: READY_EAST}, last=keep)
+        while not game.wall.is_exhausted:
+            discard_drawn(game)
+        # Only the last tile itself earns the point, not another tile thrown on the last turn.
+        discard(game, "4k" if keep == "4k" else "1k", {1: WIN})
+        assert game.receipt == points
+
+
 def test_seat_winds_follow_the_dealer() -> None:
     # Seat 2 deals, so it is East and seat 3 is South. In v1, seat 0 is always East.
     game = started({3: "123b 555c SSS 23k 55b"}, draws="4k", dealer=2)
