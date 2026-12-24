@@ -401,3 +401,24 @@ So "agrees with v1 on 10,000 games" can't mean copying v1's bugs. How to handle 
 **My explain-back:** skipped, my choice.
 
 **Next:** the 10,000-game comparison with v1, or the PettingZoo environment.
+
+## 2026-12-24: 10,000 hands against v1
+**Question / hypothesis:** Does the new engine play by the rules, and where it disagrees with v1, who is right?
+**What I did:** Approved ADR 0024, branch `phase-1-v1-comparison`. Claude wrote `scripts/compare_v1.py`, which plays the same hands on both engines and repairs v1's worst bugs in memory.
+**Result:** 9,743 of 10,000 hands ended the same. The other 257 are all explained by a v1 mistake or a rule choice; 0 are unexplained. To check the script, Claude planted 14 bugs in our engine, one at a time, and it noticed all 14.
+
+**What we found in v1 (Claude's summary for me to edit):**
+- After a pong or chow you also draw a tile. In 163 of its own games, 102 of 145 wins had too many tiles.
+- Chow is wrong: with 4b 6b you can't take 5b.
+- You can't win by zimo with sets on the table. I pointed out that a zimo still needs tai: all 171 refused zimos we checked had at least 1.
+- Animals are paid twice.
+
+Any AI trained on that game loop learned a different game.
+
+**My decision:** the last-tile point is only for the last tile itself, not another tile thrown on the same turn.
+
+**Not covered:** money, dangerous discards, and dealers other than seat 0. A PDF rule we misread could be wrong on both sides.
+
+**My explain-back:** skipped, my choice.
+
+**Next:** the PettingZoo environment: what the AI sees, its numbered actions and the mask.
