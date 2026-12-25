@@ -2,7 +2,7 @@
 
 Plain words, pictures, and Mahjong examples for everything we build. Exercises 1–3 are in
 [`index.html`](index.html). From Exercise 4 on, the guide lives here (ADR 0010). A printable PDF for
-beginners covers Exercises 1–5 and Phases 1–3 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
+beginners covers Exercises 1–5 and Phases 1–4 so far: [`exercises-1-5.pdf`](exercises-1-5.pdf).
 
 - [Part 1: The big picture](#part-1-the-big-picture)
 - [Part 2: Glossary](#part-2-glossary): every term you need, grouped by topic
@@ -19,6 +19,7 @@ beginners covers Exercises 1–5 and Phases 1–3 so far: [`exercises-1-5.pdf`](
 - [Part 13: Phase 2, better or just lucky?](#part-13-phase-2-better-or-just-lucky)
 - [Part 14: Copy first, then self-play](#part-14-copy-first-then-self-play)
 - [Part 15: Phase 3, learning by copying](#part-15-phase-3-learning-by-copying)
+- [Part 16: Phase 4, self-play](#part-16-phase-4-self-play)
 
 ---
 
@@ -215,6 +216,8 @@ habit can change per study session. See Part 3.
 | **Confidence interval** | A range that probably holds the true answer | "Wins 55% ± 3%", not "won 4 of 7 tonight" |
 | **Duplicate play (Phase 2)** | Play the same deal once from every seat, so better tiles help nobody | Everyone gets a turn with the lucky hand |
 | **Behaviour cloning (Phase 3)** | Learn by copying another player's moves | Watching your aunt play and doing what she does |
+| **League (Phase 4)** | A mix of opponents: its newest self, older versions and greedy | Playing family, old friends and strangers |
+| **Version** | The same network, saved at one moment of its training | A saved game |
 | **Slip** | One choice that differs from the teacher's | Throwing the 2 out of a finished 1-2-3 |
 | **Distribution shift** | Real use looks different from practice | You only ever watched good hands, then get dealt a mess |
 | **Held-out hands** | Hands kept back from practice, to test on | An exam with questions you haven't seen |
@@ -1577,4 +1580,100 @@ The bump is there to make a mess, not to be copied. We want the network to learn
 <details><summary>3. The ResNet matches greedy 99.8% of the time. Will it defend?</summary>
 
 No. Its teacher never does. That is what self-play is for.
+</details>
+
+---
+
+## Part 16: Phase 4, self-play
+
+The choices are in [ADR 0028](../decisions/0028-self-play.md). To watch a hand, the network and the code together, open
+[Inside self-play](https://claude.ai/artifact/6JX1Yf6EQDmS9dV8sENyFt) (private to the owner).
+
+### 16.1 The loop
+
+```
+   PLAY   2,000 hands  ──►  SCORE  better or worse than  ──►  STUDY  make good moves a
+     ▲                             the coach expected?               bit likelier
+     └──────────────────────────── 400 rounds ───────────────────────────┘
+```
+
+This is PPO, from Exercise 4. The teacher is now **money**, not greedy.
+
+### 16.2 Who it plays against
+
+| Share of hands | Opponents | Why |
+|---|---|---|
+| 50% | its newest self | a challenge that grows with it |
+| 30% | older versions | so it doesn't forget how to beat them |
+| 20% | greedy | a different style |
+
+This mix is a **league**. Playing only itself, it could overfit to its own style, or go round in circles.
+
+A **version** is the same network saved at a different moment. Version 0 is the copy of greedy from Phase 3.
+
+### 16.3 The coach
+
+- It guesses how much money is still to come. The surprise is what really happened minus that guess.
+- It learns alone for the first 10 rounds. A new coach knows nothing, so its advice would be bad.
+- It sees all four hands, which helps it tell bad luck from bad play. The player never sees them.
+
+```python
+surprise = rewards[t] + (values[t + 1] if going else 0.0) - values[t]
+```
+
+The coach expects $2. You throw a tile, somebody wins with it, and you lose $8. The surprise is −8 − 2 = **−10**.
+
+### 16.4 The first run
+
+The small network played 800,000 hands. On 1,500 practice deals against three greedy players:
+
+| | Version 0 | Version 20 |
+|---|---|---|
+| Money per hand | −$0.10 ± 0.15 | **$1.15 ± 0.29** |
+| Wins | 24.3% | 23.3% |
+| Throws the winning tile | 18.1% | 18.2% |
+
+It earns more without winning more often, and it has **not** learned to defend. This isn't the official test.
+
+### 16.5 Why the practice scores looked bad
+
+```
+   Practice:  draws its moves by chance, to experiment   ──►  costs money
+   Test:      plays its favourite move                   ──►  shows its skill
+```
+
+After round 240 its practice score was −$0.38, but its favourite moves earned $0.73 ± 0.42 on separate deals.
+
+### 16.6 Making it faster
+
+- Hands are played by nine workers at once. Rounds can't be: round 2 needs the network that round 1 improved.
+- **Measure first.** Two thirds of playing time was one question, "how far is this hand from winning?", and the rules
+  mostly needed only "is it a win?". A quick answer to that made playing 1.9 times faster, with identical hands.
+- A graphics card is good at the same sums many times over, not at step-by-step rules. It will help the deep network.
+
+### 16.7 The code, mapped
+
+| Code | What it does |
+|---|---|
+| `play` (`self_play.py`) | 100 tables side by side, with the league |
+| `CoachNet` (`model.py`) | the coach |
+| `credit` (`ppo.py`) | shares out the money, as in Exercise 1 |
+| `player_loss` (`ppo.py`) | the clip from Exercise 4 |
+| `pull_at` (`ppo.py`) | the pull towards the copied habits, gone by halfway |
+
+### 16.8 Self-check
+
+<details><summary>1. Why may the coach see everyone's tiles, but not the player?</summary>
+
+The coach is only used in training. The player must play real games, where the other hands are hidden.
+</details>
+
+<details><summary>2. Version 5 had the best practice score so far. Why not just pick it?</summary>
+
+Its range overlapped the others, so it could be luck. Pick the best of many noisy scores and you mostly pick luck.
+</details>
+
+<details><summary>3. It throws the winning tile as often as before. Did self-play fail?</summary>
+
+No. It earns more money, which is the goal. But it hasn't learned to defend, so there's still something to gain.
 </details>

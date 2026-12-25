@@ -5,7 +5,7 @@ A reinforcement-learning agent for **Singapore Mahjong**, built from first princ
 a fast multi-agent environment, a self-play PPO agent, and a statistically rigorous evaluation harness.
 
 > Status: **Phase 3 is done**: a network that plays about as well as its teacher, the greedy player, by copying it.
-> Next is **Phase 4**, self-play, to get better than greedy. Phase 1, the rules engine and environment, is tagged
+> **Phase 4**, self-play, is under way: the first run improved on practice deals, and the official test comes at the end. Phase 1, the rules engine and environment, is tagged
 > `v0.1.0`. Phase 0 (RL fundamentals) is done, with one target accepted as missed: DQN solved 2 of 3 seeds
 > ([ADR 0008](docs/decisions/0008-exercise-3-result-accepted.md)). See [`docs/roadmap.md`](docs/roadmap.md).
 >

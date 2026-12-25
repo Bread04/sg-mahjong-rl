@@ -506,3 +506,27 @@ Any AI trained on that game loop learned a different game.
 - Asked what a slip is. It's one choice where the network plays something different from greedy (study guide 15.2).
 
 **Next:** Phase 4: self-play.
+
+## 2026-12-25: Self-play begins
+**Question / hypothesis:** Can the network get better than greedy by learning from money instead of copying?
+**What I did:** Approved ADR 0028, branch `phase-4-self-play`. The small network played 800,000 hands against itself, older versions and greedy. Claude wrote the code. The PC fell asleep for five and a half hours in the middle, and the run carried on when it woke.
+**Result:** On 1,500 practice deals against three greedy players (not the official test):
+
+| Version | Money per hand (95% CI) | Wins | Throws winner |
+|---|---|---|---|
+| 0, the copy of greedy | −$0.10 (−0.25 to 0.05) | 24.3% | 18.1% |
+| 20, the last | $1.15 (0.86 to 1.44) | 23.3% | 18.2% |
+
+Claude planted 26 bugs, one at a time: the first tests missed 10, and 9 of those are now caught. The tenth is harmless as far as we know. Playing is 1.9 times faster after giving "is this a win?" its own quick answer, with 25,000 identical hands. An existing test caught a mistake in its first version: it accepted any 14th tile for Thirteen Wonders, which is too rare to show up in those hands.
+
+**Summary (Claude's summary for me to edit):**
+- Self-play worked: it earns more than greedy on practice deals. It still doesn't defend.
+- Practice scores looked bad because the network experiments in practice.
+- It experiments more and more. That is the first setting to test.
+- I asked for the graphics card. It helps the deep network, but not the small one, where the rules take most of the time.
+
+**In my words:**
+- Why not play only itself: "it might overfit against itself since it is unable to do well against other opponents".
+- Why the coach learns first: "because the coach knows nothing yet and would give bad advice".
+
+**Next:** pool the deep network's questions on the graphics card, then test the experimenting setting.

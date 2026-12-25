@@ -53,17 +53,26 @@ def _combine(a: Missing, b: Missing) -> Missing:
     return out
 
 
-def shanten(hand: HandCounts, exposed_sets: int = 0) -> int:
-    """Tiles missing from the nearest winning hand, minus 1: -1 is a win, 0 is ready."""
+def _checked(hand: HandCounts, exposed_sets: int) -> tuple[int, ...]:
     counts = tuple(hand.tolist())
     before_draw = 13 - 3 * exposed_sets
     if not 0 <= exposed_sets <= SETS_TO_WIN or sum(counts) - before_draw not in (0, 1):
         raise ValueError(f"{sum(counts)} hidden tiles don't fit {exposed_sets} exposed sets")
+    return counts
 
+
+def shanten(hand: HandCounts, exposed_sets: int = 0) -> int:
+    """Tiles missing from the nearest winning hand, minus 1: -1 is a win, 0 is ready."""
+    counts = _checked(hand, exposed_sets)
     suits = [_missing_in_group(counts[i : i + 9], True) for i in (0, 9, 18)]
     honors = _missing_in_group(counts[27:], False)
-    total = _combine(_combine(suits[0], suits[1]), _combine(suits[2], honors))
-    missing = total[SETS_TO_WIN - exposed_sets, 1]
+    left, right = _combine(suits[0], suits[1]), _combine(suits[2], honors)
+    # The two halves must add up to the sets still needed and one pair
+    missing = min(
+        cost + right[rest]
+        for (sets, pairs), cost in left.items()
+        if (rest := (SETS_TO_WIN - exposed_sets - sets, 1 - pairs)) in right
+    )
 
     if exposed_sets == 0:
         kinds = sum(counts[t] > 0 for t in WONDERS)
@@ -73,7 +82,16 @@ def shanten(hand: HandCounts, exposed_sets: int = 0) -> int:
 
 
 def is_winning(hand: HandCounts, exposed_sets: int = 0) -> bool:
-    return shanten(hand, exposed_sets) == -1
+    """The same as `shanten(...) == -1`, but much faster, because the rules ask it constantly."""
+    counts = _checked(hand, exposed_sets)
+    if exposed_sets == 0 and all(counts[t] for t in WONDERS):
+        return sum(counts[t] for t in WONDERS) == 14  # the 14th tile must pair up with one of them
+    groups = (counts[:9], counts[9:18], counts[18:27], counts[27:])
+    # Sets use 3 tiles and the pair 2, so one group has 2 left over and the others none
+    return sorted(sum(group) % 3 for group in groups) == [0, 0, 0, 2] and all(
+        _missing_in_group(group, i < 3)[sum(group) // 3, sum(group) % 3 // 2] == 0
+        for i, group in enumerate(groups)
+    )
 
 
 def waits(hand: HandCounts, exposed_sets: int = 0) -> list[int]:

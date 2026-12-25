@@ -120,6 +120,7 @@ def changed(hand: HandCounts, tile: int, by: int) -> HandCounts:
 def test_win_agrees_with_the_slow_solver(case: tuple[HandCounts, int]) -> None:
     hand, exposed = case
     assert is_winning(hand, exposed) == slow_win(hand, exposed)
+    assert is_winning(hand, exposed) == (shanten(hand, exposed) == -1)
 
 
 # The next two tests extend the win check to every shanten value, one step at a time.
