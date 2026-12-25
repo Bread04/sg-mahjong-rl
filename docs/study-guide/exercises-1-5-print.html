@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Teaching a computer Mahjong: Exercises 1–5 and Phases 1–3</title>
+<title>Teaching a computer Mahjong: Exercises 1–5 and Phases 1–4</title>
 <!-- Source of exercises-1-5.pdf. Regenerate (Windows):
      msedge --headless --no-pdf-header-footer --print-to-pdf=exercises-1-5.pdf exercises-1-5-print.html -->
 <style>
@@ -70,9 +70,9 @@
 
 <!-- ============================== COVER ============================== -->
 <section class="page cover">
-  <div class="kicker">merjong · study guide · Exercises 1–5 and Phases 1–3</div>
+  <div class="kicker">merjong · study guide · Exercises 1–5 and Phases 1–4 so far</div>
   <h1>Teaching a computer to play Mahjong</h1>
-  <p class="lead">What we built in the first five exercises and the first three phases of the Mahjong AI, the ideas behind
+  <p class="lead">What we built in the first five exercises and the Mahjong AI so far, the ideas behind
   them, and what each one means for Mahjong. Written for someone who has never heard of
   reinforcement learning.</p>
 
@@ -101,7 +101,7 @@
     <li>Exercise 4: steady learning (PPO)</li>
     <li>Exercise 5: illegal moves and opponents (masking)</li>
     <li>What all of this means for Mahjong</li>
-    <li>Building the Mahjong AI. Phase 1: the table. Phase 2: a fair test. Phase 3: learning by copying</li>
+    <li>Building the Mahjong AI. Phase 1: the table. Phase 2: a fair test. Phase 3: learning by copying. Phase 4: self-play</li>
     <li>Glossary</li>
     <li>Check yourself</li>
   </ol>
@@ -1331,6 +1331,40 @@
   how Phase 4 learns.</div>
 </section>
 
+<section class="page">
+  <div class="kicker">Part 9 · Phase 4 so far</div>
+  <h2>Self-play: learning from money</h2>
+  <div class="flow">
+    <div class="step"><b>Play</b><br>2,000 hands</div><div class="arrow">→</div>
+    <div class="step"><b>Score</b><br>better than the<br>coach expected?</div><div class="arrow">→</div>
+    <div class="step"><b>Study</b><br>make good moves<br>a bit likelier</div><div class="arrow">→</div>
+    <div class="step"><b>Repeat</b><br>400 times</div>
+  </div>
+  <p>The teacher is now money, not greedy. The coach expects $2, you throw a tile and lose $8: the surprise is −$10, so that
+  throw becomes less likely.</p>
+  <h3>Who it plays against</h3>
+  <table>
+    <tr><td style="width:16%"><b>50%</b></td><td style="width:30%">its newest self</td><td>a challenge that grows with it</td></tr>
+    <tr><td><b>30%</b></td><td>older saved versions</td><td>so it doesn't forget how to beat them</td></tr>
+    <tr><td><b>20%</b></td><td>greedy</td><td>a different style</td></tr>
+  </table>
+  <h3>The first run: 800,000 hands with the small network</h3>
+  <table>
+    <tr><th style="width:40%">Against three greedy players, 1,500 practice deals</th><th>Version 0 (copies greedy)</th><th>Version 20</th></tr>
+    <tr><td>Money per hand</td><td>−$0.10 ± 0.15</td><td><b class="ok">$1.15 ± 0.29</b></td></tr>
+    <tr><td>Wins</td><td>24.3%</td><td>23.3%</td></tr>
+    <tr><td>Throws the winning tile</td><td>18.1%</td><td>18.2%</td></tr>
+  </table>
+  <p>It earns more without winning more often. The official test is saved for the final network.</p>
+  <div class="grid2">
+    <div class="card"><h4>The coach learns first</h4>A new coach knows nothing, so its advice would be bad. It gets 10 rounds alone.</div>
+    <div class="card"><h4>The coach sees all hands</h4>That helps it tell bad luck from bad play. The player never sees them.</div>
+  </div>
+  <div class="key"><b>Practice scores can mislead:</b> in practice it tries odd moves on purpose, which costs money. Test it on its
+  favourite moves instead.</div>
+  <div class="mj"><b>It still doesn't defend.</b> It throws the winning tile as often as before, so there is more to gain.</div>
+</section>
+
 <!-- ============================== 7. GLOSSARY ============================== -->
 <section class="page">
   <div class="kicker">Part 10</div>
@@ -1463,7 +1497,7 @@
   <span class="muted">Answer: the second. Money is the real test. A few slips at costly moments can lose a lot.</span></div>
 
   <p class="muted" style="margin-top:6px">Sources: <code>docs/journal.md</code> (2026-12-21 to
-  2026-12-24), ADRs 0004–0027, and the training runs in <code>runs/</code>. Exercises 4 and
+  2026-12-25), ADRs 0004–0028, and the training runs in <code>runs/</code>. Exercises 4 and
   5 are covered in more depth in <code>docs/study-guide/study-guide.md</code>.</p>
 </section>
 

@@ -52,3 +52,27 @@ better than the teacher they must learn from money won and lost. The method is P
   only learned to beat greedy.
 - Practice deals use seeds from 10,000,000,000 up. Seeds below 1,000,000 are for collecting and for checks
   while developing, and evaluation deals start at 1,000,000 (ADR 0026).
+
+## First run
+
+The small network, 400 rounds of 2,000 hands, one seed. These are development checks on 1,500 practice deals
+against three greedy players. The official test (5A) is kept for the final network.
+
+| Version | Money per hand (95% CI) | Wins | Throws the winning tile |
+|---|---|---|---|
+| 0, the copy of greedy | −$0.10 (−0.25 to 0.05) | 24.3% | 18.1% |
+| 20, the last | $1.15 (0.86 to 1.44) | 23.3% | 18.2% |
+
+On the same deals, version 20 earns $1.25 more (0.93 to 1.57). It wins about as often, so it earns more per win or
+loses less per loss. It has not learned to throw fewer winning tiles.
+
+Practice scores hid this at first, because in practice the network draws its moves by chance and experiments more and
+more. The entropy went from 0.10 to 0.83 and was still rising, so the entropy bonus is the first setting to test.
+
+## Speed
+
+- Playing took most of the time, and two thirds of that was `shanten`, mostly called to ask "is this a win?".
+  `is_winning` now has its own quick answer: 100 hands take 1.28 s instead of 2.44 s on one core. 25,000 whole hands
+  came out identical.
+- The graphics card would not help the small network's play: the network is only a small part of the time. For the
+  deep network it is 64%, so its questions should be pooled into big batches on the card. That comes next.
